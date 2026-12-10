@@ -18,6 +18,7 @@ mod modal;
 mod overlay;
 #[cfg(any(feature = "tooltip", feature = "hover-card"))]
 mod popover_arrow;
+mod portal_scope;
 #[cfg(feature = "shortcut-help")]
 mod shortcut_help;
 #[cfg(feature = "spotlight")]
@@ -67,6 +68,7 @@ pub use menu::{
 pub(crate) use modal::Modal;
 #[cfg(feature = "overlay-backdrop")]
 pub use overlay::{Overlay, OverlayProps};
+pub use portal_scope::{PortalScope, PortalScopeProps};
 #[cfg(feature = "shortcut-help")]
 pub use shortcut_help::{Shortcut, ShortcutHelp, ShortcutHelpProps};
 #[cfg(feature = "spotlight")]
