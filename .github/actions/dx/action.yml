@@ -13,11 +13,12 @@ runs:
             url=${src#git+}
             echo "args=--git ${url%%[?#]*} --rev ${src##*#}" >> "$GITHUB_OUTPUT"
             echo "key=${src##*#}" >> "$GITHUB_OUTPUT" ;;
-          registry+*)
+          # None: our fork, beside the checkout. Its dx is the release's.
+          registry+* | "")
             ver=$(awk '/^name = "dioxus"$/ { getline; gsub(/"/, "", $3); print $3; exit }' Cargo.lock)
-            echo "args=--version $ver" >> "$GITHUB_OUTPUT"
+            echo "args=--version ${ver:?no dioxus in Cargo.lock}" >> "$GITHUB_OUTPUT"
             echo "key=$ver" >> "$GITHUB_OUTPUT" ;;
-          *) echo "no dioxus source in Cargo.lock: '$src'" >&2; exit 1 ;;
+          *) echo "unknown dioxus source in Cargo.lock: '$src'" >&2; exit 1 ;;
         esac
     - id: dx-cache
       uses: actions/cache@v6

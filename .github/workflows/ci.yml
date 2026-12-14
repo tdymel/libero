@@ -1,5 +1,5 @@
 # The `ted_gate.py` tiers as parallel jobs. Zero warnings via clippy `-D warnings` per
-# configuration, not `RUSTFLAGS`, which also fails on warnings in the git-pinned dioxus and Blitz.
+# configuration, not `RUSTFLAGS`, which also fails on warnings in the path-patched dioxus.
 # The slow tiers run sharded (2592); `ci` is the one required check. Timeouts sit well above a
 # cold build, far below GitHub's 6 h default, so a hang frees its runner (3407).
 name: CI

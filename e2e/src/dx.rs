@@ -97,7 +97,7 @@ fn matches(reported: &str, version: &str, rev: Option<&str>) -> bool {
     }
 }
 
-/// The short git rev of the package `name` in `Cargo.lock`, `None` for a registry source.
+/// The short git rev of the package `name` in `Cargo.lock`, `None` for a registry or path source.
 fn locked_rev(root: &Path, name: &str) -> Result<Option<String>> {
     let lock = std::fs::read_to_string(root.join("Cargo.lock")).context("read Cargo.lock")?;
     Ok(lock

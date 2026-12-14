@@ -24,12 +24,18 @@ runs:
       shell: bash
       run: sudo mdutil -a -i off || true
 
+    # `[patch.crates-io]` in Cargo.toml takes dioxus from our fork beside the checkout.
+    - shell: bash
+      run: |
+        git clone -q --depth 1 --branch main https://github.com/tdymel/dioxus.git ../dioxus
+        git -C ../dioxus log -1 --oneline
+
     - uses: dtolnay/rust-toolchain@stable
       with:
         targets: ${{ inputs.targets }}
         components: ${{ inputs.components }}
 
-    # Also caches `~/.cargo/git`, where the git-pinned dioxus and Blitz land. Only main saves:
+    # Also caches `~/.cargo/git`, where a git-pinned dioxus or Blitz lands. Only main saves:
     # 10 GB fit ci.yml's keys and four Platforms legs, not branch caches too (3413).
     - uses: Swatinem/rust-cache@v2
       with:
