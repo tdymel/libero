@@ -157,7 +157,7 @@ const FEATURES_EXAMPLE: &str = concat!(
 );
 
 // snippet: ignore - shell commands, not Rust
-const INSTALL_COMMANDS: &str = "cargo add dioxus@=0.8.0-alpha.3
+const INSTALL_COMMANDS: &str = "cargo add dioxus@=0.8.0-alpha.4
 cargo add libero";
 
 const QUICK_START_EXAMPLE: &str = r#"fn App() -> Element {
@@ -186,7 +186,7 @@ pre_compress = true"#;
 // snippet: ignore - a Cargo.toml fragment, not Rust
 const NATIVE_CARGO: &str = concat!(
     r#"[dependencies]
-dioxus = { version = "=0.8.0-alpha.3", features = ["native"] }
+dioxus = { version = "=0.8.0-alpha.4", features = ["native"] }
 libero = { version = ""#,
     libero_version!(),
     r#"", features = ["native", "text"] }
@@ -277,7 +277,7 @@ pub fn GettingStarted() -> Element {
                 Alert { title: "Dioxus 0.8 alpha",
                     Text {
                         "The current Libero pins Dioxus "
-                        Code { source: "=0.8.0-alpha.3" }
+                        Code { source: "=0.8.0-alpha.4" }
                         ", so add that exact version: a second copy of dioxus would not share libero's contexts."
                     }
                 }

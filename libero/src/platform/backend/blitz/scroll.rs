@@ -100,7 +100,7 @@ pub(super) fn show(anchor: NodeHandle, node_id: NodeId, tries: u8, chain: bool) 
         } else if let Some((scroller, delta)) = into_view(doc, node_id) {
             match scroller {
                 Some(scroller) => {
-                    doc.scroll_node_by(scroller, 0.0, -delta, |_| {});
+                    doc.scroll_node_by(scroller, 0.0, -delta);
                 }
                 None => {
                     doc.scroll_viewport_by(0.0, -delta);
@@ -224,7 +224,7 @@ pub(in crate::platform::backend) fn reveal(doc: &mut BaseDocument, node_id: Node
             false => 0.0,
         };
         if dx != 0.0 || dy != 0.0 {
-            doc.scroll_node_by(id, -dx, -dy, |_| {});
+            doc.scroll_node_by(id, -dx, -dy);
             moved = true;
         }
     }

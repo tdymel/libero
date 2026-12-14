@@ -103,7 +103,7 @@ fn a_changed_title_redraws_the_memoized_header() {
 
     TITLE.set("Second");
     dom.mark_dirty(ScopeId::APP);
-    dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+    dom.render_immediate(&mut dioxus::dioxus_vdom::NoOpMutations);
     let html = dioxus_ssr::render(&dom);
     assert!(html.contains("Second"), "{html}");
     assert!(!html.contains("First"), "{html}");

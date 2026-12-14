@@ -40,12 +40,12 @@ pub(super) fn sync(doc: &mut BaseDocument) {
     let mut boxes = Vec::new();
     doc.visit(|id, node| {
         let position = node.primary_styles().and_then(|styles| {
-            match styles.clone_position() {
+            match styles.get_box().position {
                 Position::Sticky => Some(Position::Sticky),
                 // Blitz hoists a non-zero `z-index` and cancels no scroll for it.
                 Position::Fixed
                     if node.containing_block() == Some(root)
-                        && matches!(styles.clone_z_index(), GenericZIndex::Integer(z) if z != 0) =>
+                        && matches!(styles.get_position().z_index, GenericZIndex::Integer(z) if z != 0) =>
                 {
                     Some(Position::Fixed)
                 }

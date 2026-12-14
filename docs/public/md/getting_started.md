@@ -10,11 +10,11 @@ accessibility, and configurability.
 
 ## Installation
 
-The current Libero pins Dioxus `=0.8.0-alpha.3`, so add that exact version: a second
+The current Libero pins Dioxus `=0.8.0-alpha.4`, so add that exact version: a second
 copy of dioxus would not share libero's contexts.
 
 ```shell
-cargo add dioxus@=0.8.0-alpha.3
+cargo add dioxus@=0.8.0-alpha.4
 cargo add libero
 ```
 
@@ -74,7 +74,7 @@ libero, and name your platform (`linux`, `macos` or `windows`).
 
 ```toml
 [dependencies]
-dioxus = { version = "=0.8.0-alpha.3", features = ["native"] }
+dioxus = { version = "=0.8.0-alpha.4", features = ["native"] }
 libero = { version = "0.6", features = ["native"] }
 
 # Blitz is unusably slow unoptimised; this keeps your own crate debuggable.

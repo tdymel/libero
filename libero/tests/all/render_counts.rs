@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::fmt::Debug;
 use std::sync::{Arc, Mutex};
 
-use dioxus::dioxus_core::{NoOpMutations, ScopeId, VirtualDom};
+use dioxus::dioxus_vdom::{NoOpMutations, ScopeId, VirtualDom};
 use dioxus::logger::tracing::{
     self, Event, Metadata, Subscriber,
     field::{Field, Visit},

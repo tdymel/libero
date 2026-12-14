@@ -39,12 +39,13 @@ use blitz_traits::{
     NodeId,
     events::{
         BlitzKeyEvent, BlitzPointerEvent, BlitzPointerId, BlitzWheelDelta, BlitzWheelEvent,
-        KeyState, MouseEventButton, MouseEventButtons, Point, PointerCoords, PointerDetails,
-        UiEvent,
+        BlitzWheelPhase, BlitzWheelSource, KeyState, MouseEventButton, MouseEventButtons, Point,
+        PointerCoords, PointerDetails, UiEvent, UiEventData,
     },
     navigation::{NavigationOptions, NavigationProvider},
     net::{Bytes, NetHandler, NetProvider, Request},
     shell::{ShellProvider, Viewport},
+    time::Timestamp,
 };
 use dioxus::prelude::*;
 use dioxus_native_dom::DioxusDocument;
@@ -112,6 +113,7 @@ pub fn mount_in(app: fn() -> Element, scheme: ColorScheme) -> Page {
     let mut page = Page {
         doc,
         time: 0.0,
+        opened: Instant::now(),
         warnings,
         redraws,
         navigations,
@@ -200,17 +202,18 @@ pub fn with_storage_dir<T>(dir: &Path, test: impl FnOnce() -> T) -> T {
 }
 
 /// The shell: counts the redraws the document asks for, and holds the
-/// clipboard a paste reads ([`Page::set_clipboard`]).
+/// clipboard a paste reads ([`Page::set_clipboard`]), and whether one asked for it.
 #[derive(Default)]
-struct Redraws(AtomicUsize, std::sync::Mutex<String>);
+struct Redraws(AtomicUsize, std::sync::Mutex<String>, AtomicBool);
 
 impl ShellProvider for Redraws {
     fn request_redraw(&self) {
         self.0.fetch_add(1, Ordering::Relaxed);
     }
 
-    fn get_clipboard_text(&self) -> Result<String, blitz_traits::shell::ClipboardError> {
-        Ok(self.1.lock().unwrap().clone())
+    fn request_clipboard_text(&self) -> Result<(), blitz_traits::shell::ClipboardError> {
+        self.2.store(true, Ordering::Relaxed);
+        Ok(())
     }
 
     fn set_clipboard_text(&self, text: String) -> Result<(), blitz_traits::shell::ClipboardError> {
@@ -332,7 +335,7 @@ fn pinned_scroll(doc: &BaseDocument, id: NodeId) -> (f64, f64) {
     while let Some(node) = current {
         let block = node.containing_block();
         let fixed = node.primary_styles().is_some_and(|styles| {
-            styles.clone_position() == style::computed_values::position::T::Fixed
+            styles.get_box().position == style::computed_values::position::T::Fixed
         });
         // libero's `sticky.rs` moved a z-indexed one back already.
         let shifted = node.element_data().is_some_and(|data| {
@@ -502,6 +505,7 @@ fn Mounted(app: App) -> Element {
 pub struct Page {
     pub doc: DioxusDocument,
     time: f64,
+    opened: Instant,
     warnings: SignalWarnings,
     redraws: Arc<Redraws>,
     navigations: Arc<Navigations>,
@@ -543,7 +547,7 @@ impl Page {
         let mut polls = 0;
         loop {
             let busy = self.doc.poll(None);
-            self.doc.inner.borrow_mut().resolve(self.time);
+            self.doc.inner.borrow_mut().resolve_frame(self.frame());
             if busy {
                 polls += 1;
                 assert!(
@@ -598,9 +602,26 @@ impl Page {
         true
     }
 
+    /// The animation clock, which only [`advance`](Self::advance) moves.
+    fn frame(&self) -> Timestamp {
+        Timestamp::from_duration(Duration::from_secs_f64(self.time))
+    }
+
+    /// Hands Blitz one event, at the animation clock plus the real time since the page opened:
+    /// Blitz tells a double press by the events' times. A paste gets the clipboard, as from the shell.
+    fn send(&mut self, data: UiEventData) {
+        let now = self.frame() + self.opened.elapsed();
+        self.doc.handle_ui_event(UiEvent::new(data, now));
+        if self.redraws.2.swap(false, Ordering::Relaxed) {
+            let text = self.redraws.1.lock().unwrap().clone();
+            self.doc
+                .handle_ui_event(UiEvent::new(UiEventData::Paste(text), now));
+        }
+    }
+
     /// Sends one raw event through Blitz's pipeline and settles.
-    pub fn dispatch(&mut self, event: UiEvent) {
-        self.doc.handle_ui_event(event);
+    pub fn dispatch(&mut self, event: UiEventData) {
+        self.send(event);
         self.settle();
     }
 
@@ -649,16 +670,16 @@ impl Page {
     }
 
     fn press_keys(&mut self, key: Key, modifiers: Modifiers, binding: bool) {
-        self.dispatch(UiEvent::KeyDown(key_event(
+        self.dispatch(UiEventData::KeyDown(key_event(
             key.clone(),
             KeyState::Pressed,
             modifiers,
         )));
         // macOS Blitz edits text by the shell's standard key bindings, not the key (todo 3317).
         if binding && let Some(binding) = apple_key_binding(&key, modifiers) {
-            self.dispatch(UiEvent::AppleStandardKeybinding(binding.into()));
+            self.dispatch(UiEventData::AppleStandardKeybinding(binding.into()));
         }
-        self.dispatch(UiEvent::KeyUp(key_event(
+        self.dispatch(UiEventData::KeyUp(key_event(
             key,
             KeyState::Released,
             modifiers,
@@ -689,34 +710,34 @@ impl Page {
     pub fn double_click(&mut self, selector: &str) {
         let (x, y) = self.centre(selector);
         self.press_apart(x, y);
-        self.dispatch(UiEvent::PointerUp(self.pointer(x, y, false)));
+        self.dispatch(UiEventData::PointerUp(self.pointer(x, y, false)));
         self.click_at(x, y);
         self.last_press = Some((Instant::now(), x, y));
     }
 
     /// Pointer down and up at a viewport point, e.g. on a backdrop.
     pub fn click_at(&mut self, x: f32, y: f32) {
-        self.dispatch(UiEvent::PointerDown(self.pointer(x, y, true)));
-        self.dispatch(UiEvent::PointerUp(self.pointer(x, y, false)));
+        self.dispatch(UiEventData::PointerDown(self.pointer(x, y, true)));
+        self.dispatch(UiEventData::PointerUp(self.pointer(x, y, false)));
     }
 
     /// [`click`](Self::click), but the vdom runs dry before the next layout, as
     /// a window's shell may poll several times between two frames.
     pub fn click_before_layout(&mut self, selector: &str) {
         let (x, y) = self.centre(selector);
-        self.dispatch(UiEvent::PointerDown(self.pointer(x, y, true)));
-        self.dispatch_before_layout(UiEvent::PointerUp(self.pointer(x, y, false)));
+        self.dispatch(UiEventData::PointerDown(self.pointer(x, y, true)));
+        self.dispatch_before_layout(UiEventData::PointerUp(self.pointer(x, y, false)));
     }
 
     /// [`press`](Self::press), polled dry before the next layout.
     pub fn press_before_layout(&mut self, key: Key) {
         let modifiers = Modifiers::empty();
-        self.doc.handle_ui_event(UiEvent::KeyDown(key_event(
+        self.send(UiEventData::KeyDown(key_event(
             key.clone(),
             KeyState::Pressed,
             modifiers,
         )));
-        self.dispatch_before_layout(UiEvent::KeyUp(key_event(
+        self.dispatch_before_layout(UiEventData::KeyUp(key_event(
             key,
             KeyState::Released,
             modifiers,
@@ -724,8 +745,8 @@ impl Page {
     }
 
     /// [`dispatch`](Self::dispatch), polled dry before the next layout.
-    pub fn dispatch_before_layout(&mut self, event: UiEvent) {
-        self.doc.handle_ui_event(event);
+    pub fn dispatch_before_layout(&mut self, event: UiEventData) {
+        self.send(event);
         for _ in 0..MAX_POLLS {
             if !self.doc.poll(None) {
                 break;
@@ -742,13 +763,13 @@ impl Page {
         self.press_apart(x, y);
         for step in 1..=STEPS {
             let t = f32::from(step) / f32::from(STEPS);
-            self.dispatch(UiEvent::PointerMove(self.pointer(
+            self.dispatch(UiEventData::PointerMove(self.pointer(
                 x + dx * t,
                 y + dy * t,
                 true,
             )));
         }
-        self.dispatch(UiEvent::PointerUp(self.pointer(x + dx, y + dy, false)));
+        self.dispatch(UiEventData::PointerUp(self.pointer(x + dx, y + dy, false)));
     }
 
     /// The steps of a hand-driven drag, each settled: press, move with the
@@ -765,48 +786,48 @@ impl Page {
         if !gap.is_zero() {
             self.wait(gap);
         }
-        self.dispatch(UiEvent::PointerDown(self.pointer(x, y, true)));
+        self.dispatch(UiEventData::PointerDown(self.pointer(x, y, true)));
         // Stamped after the handler ran, so a slow dispatch cannot shrink the gap.
         self.last_press = Some((Instant::now(), x, y));
     }
 
     pub fn move_to(&mut self, x: f32, y: f32) {
-        self.dispatch(UiEvent::PointerMove(self.pointer(x, y, true)));
+        self.dispatch(UiEventData::PointerMove(self.pointer(x, y, true)));
     }
 
     pub fn release_at(&mut self, x: f32, y: f32) {
-        self.dispatch(UiEvent::PointerUp(self.pointer(x, y, false)));
+        self.dispatch(UiEventData::PointerUp(self.pointer(x, y, false)));
     }
 
     /// A finger lands on the first match's centre; [`touch_up`](Self::touch_up) lifts it.
     pub fn touch_down(&mut self, selector: &str) -> (f32, f32) {
         let (x, y) = self.centre(selector);
-        self.dispatch(UiEvent::PointerDown(self.finger(x, y, true)));
+        self.dispatch(UiEventData::PointerDown(self.finger(x, y, true)));
         (x, y)
     }
 
     /// Lifts the finger at a viewport point.
     pub fn touch_up(&mut self, x: f32, y: f32) {
-        self.dispatch(UiEvent::PointerUp(self.finger(x, y, false)));
+        self.dispatch(UiEventData::PointerUp(self.finger(x, y, false)));
     }
 
     /// Moves the held finger to a viewport point.
     pub fn touch_move(&mut self, x: f32, y: f32) {
-        self.dispatch(UiEvent::PointerMove(self.finger(x, y, true)));
+        self.dispatch(UiEventData::PointerMove(self.finger(x, y, true)));
     }
 
     /// The held finger is revoked at a viewport point: Blitz's `pointercancel`.
     pub fn touch_cancel(&mut self, x: f32, y: f32) {
-        self.dispatch(UiEvent::PointerCancel(self.finger(x, y, false)));
+        self.dispatch(UiEventData::PointerCancel(self.finger(x, y, false)));
     }
 
     /// A finger lands on a viewport point, moves by `(dx, dy)` in eight steps, lifts there.
     pub fn swipe_from(&mut self, x: f32, y: f32, dx: f32, dy: f32) {
         const STEPS: u8 = 8;
-        self.dispatch(UiEvent::PointerDown(self.finger(x, y, true)));
+        self.dispatch(UiEventData::PointerDown(self.finger(x, y, true)));
         for step in 1..=STEPS {
             let t = f32::from(step) / f32::from(STEPS);
-            self.dispatch(UiEvent::PointerMove(self.finger(
+            self.dispatch(UiEventData::PointerMove(self.finger(
                 x + dx * t,
                 y + dy * t,
                 true,
@@ -823,7 +844,7 @@ impl Page {
 
     /// Moves the pointer, no button held, to a viewport point.
     pub fn hover_at(&mut self, x: f32, y: f32) {
-        self.dispatch(UiEvent::PointerMove(self.pointer(x, y, false)));
+        self.dispatch(UiEventData::PointerMove(self.pointer(x, y, false)));
     }
 
     /// Turns the wheel over the first match's centre, positive `dy` scrolling down. Blitz scrolls
@@ -841,9 +862,11 @@ impl Page {
     /// [`wheel_at`](Self::wheel_at) with `mods` held (ctrl is a trackpad pinch).
     pub fn wheel_at_with(&mut self, x: f32, y: f32, dy: f64, mods: Modifiers) {
         let coords = self.pointer(x, y, false).coords;
-        self.dispatch(UiEvent::Wheel(BlitzWheelEvent {
+        self.dispatch(UiEventData::Wheel(BlitzWheelEvent {
             // Blitz's sign is a finger's: a negative delta scrolls down.
             delta: BlitzWheelDelta::Pixels(0.0, -dy),
+            phase: BlitzWheelPhase::Moved,
+            source: BlitzWheelSource::Unknown,
             coords,
             buttons: MouseEventButtons::empty(),
             mods,
@@ -855,8 +878,10 @@ impl Page {
     pub fn wheel_x(&mut self, selector: &str, dx: f64) {
         let (x, y) = self.centre(selector);
         let coords = self.pointer(x, y, false).coords;
-        self.dispatch(UiEvent::Wheel(BlitzWheelEvent {
+        self.dispatch(UiEventData::Wheel(BlitzWheelEvent {
             delta: BlitzWheelDelta::Pixels(-dx, 0.0),
+            phase: BlitzWheelPhase::Moved,
+            source: BlitzWheelSource::Unknown,
             coords,
             buttons: MouseEventButtons::empty(),
             mods: Modifiers::empty(),
@@ -1323,7 +1348,7 @@ impl Page {
     /// [`pointer`](Self::pointer) as the first finger.
     fn finger(&self, x: f32, y: f32, down: bool) -> BlitzPointerEvent {
         BlitzPointerEvent {
-            id: BlitzPointerId::Finger(1),
+            id: BlitzPointerId::finger(1),
             ..self.pointer(x, y, down)
         }
     }
@@ -1406,7 +1431,7 @@ fn double_press_gap(last: Option<(Instant, f32, f32)>, now: Instant, x: f32, y: 
 
 fn pointer(x: f32, y: f32, down: bool) -> BlitzPointerEvent {
     BlitzPointerEvent {
-        id: BlitzPointerId::Mouse,
+        id: BlitzPointerId::MOUSE,
         is_primary: true,
         coords: PointerCoords {
             page_x: x,

@@ -11,7 +11,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dioxus::dioxus_core::{ScopeId, VirtualDom};
+use dioxus::dioxus_vdom::{ScopeId, VirtualDom};
 use dioxus::html::geometry::{ClientPoint, ElementPoint, PagePoint, ScreenPoint};
 use dioxus::html::input_data::{MouseButton, MouseButtonSet};
 use dioxus::html::point_interaction::{

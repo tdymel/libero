@@ -38,11 +38,12 @@ debug-assertions = false
 opt-level = 3
 lto = false
 
-# Our Dioxus fork, beside this checkout (`../dioxus`, branch `main`): upstream's release that the crates
-# pin, plus our commits. Diggd builds on the same one. Every crate of it that Cargo.lock names, not just
+# Our Dioxus fork, beside this checkout (`../dioxus`, branch `main`): upstream's main, past the release
+# the crates pin, plus our commits. Diggd builds on the same one. Every crate of it that Cargo.lock names, not just
 # the changed ones: one left out would come from crates.io as a second copy. wry is in it too. An app that
 # takes libero from crates.io gets the release itself.
 [patch.crates-io]
+const-array-vec = { path = "../dioxus/packages/const-array-vec" }
 const-serialize = { path = "../dioxus/packages/const-serialize" }
 const-serialize-macro = { path = "../dioxus/packages/const-serialize-macro" }
 dioxus = { path = "../dioxus/packages/dioxus" }
@@ -50,11 +51,7 @@ dioxus-asset-resolver = { path = "../dioxus/packages/asset-resolver" }
 dioxus-cli-config = { path = "../dioxus/packages/cli-config" }
 dioxus-config-macro = { path = "../dioxus/packages/config-macro" }
 dioxus-config-macros = { path = "../dioxus/packages/config-macros" }
-dioxus-const-vec = { path = "../dioxus/packages/dioxus-const-vec" }
 dioxus-core = { path = "../dioxus/packages/core" }
-dioxus-core-macro = { path = "../dioxus/packages/core-macro" }
-dioxus-core-template = { path = "../dioxus/packages/core-template" }
-dioxus-core-types = { path = "../dioxus/packages/core-types" }
 dioxus-desktop = { path = "../dioxus/packages/desktop" }
 dioxus-devtools = { path = "../dioxus/packages/devtools" }
 dioxus-devtools-types = { path = "../dioxus/packages/devtools-types" }
@@ -78,7 +75,11 @@ dioxus-signals = { path = "../dioxus/packages/signals" }
 dioxus-ssr = { path = "../dioxus/packages/ssr" }
 dioxus-stores = { path = "../dioxus/packages/stores" }
 dioxus-stores-macro = { path = "../dioxus/packages/stores-macro" }
+dioxus-vdom = { path = "../dioxus/packages/vdom" }
+dioxus-vdom-macro = { path = "../dioxus/packages/vdom-macro" }
+dioxus-vdom-template = { path = "../dioxus/packages/vdom-template" }
 dioxus-web = { path = "../dioxus/packages/web" }
+dx-env = { path = "../dioxus/packages/dx-env" }
 generational-box = { path = "../dioxus/packages/generational-box" }
 lazy-js-bundle = { path = "../dioxus/packages/lazy-js-bundle" }
 manganis = { path = "../dioxus/packages/manganis/manganis" }

@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use dioxus::dioxus_core::{NoOpMutations, VirtualDom};
+use dioxus::dioxus_vdom::{NoOpMutations, VirtualDom};
 use dioxus::prelude::*;
 
 use super::registration::{CssSource, SxSource, use_box_css};

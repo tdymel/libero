@@ -1,5 +1,5 @@
 use dioxus::{
-    dioxus_core::{AttributeValue, DynamicNode},
+    dioxus_vdom::{AttributeValue, DynamicNode},
     prelude::*,
 };
 

@@ -390,7 +390,7 @@ pub fn Fieldset<V: FormValue>(props: FieldsetProps<V>) -> Element {
 mod tests {
     use std::{cell::Cell, fmt::Debug};
 
-    use dioxus::{dioxus_core::NoOpMutations, logger::tracing, prelude::*};
+    use dioxus::{dioxus_vdom::NoOpMutations, logger::tracing, prelude::*};
 
     use crate::{
         LiberoProvider,

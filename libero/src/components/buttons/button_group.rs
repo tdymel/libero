@@ -422,7 +422,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             *consume_context::<Signal<i32>>().write() += 1
         });
-        dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        dom.render_immediate(&mut dioxus::dioxus_vdom::NoOpMutations);
         let warnings = crate::utils::take_warnings();
         let count = |text: &str| {
             warnings

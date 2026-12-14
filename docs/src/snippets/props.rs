@@ -50,7 +50,7 @@ fn takes_props_struct(params: &str) -> bool {
 }
 
 /// The fields a builder cannot leave out: no `default` or `extends`, not `Option`, not
-/// `children` (Dioxus defaults those), as `dioxus-core-macro`'s props derive decides.
+/// `children` (Dioxus defaults those), as `dioxus-vdom-macro`'s props derive decides.
 fn required_fields(fields: &str) -> Vec<String> {
     declared_fields(fields)
         .into_iter()

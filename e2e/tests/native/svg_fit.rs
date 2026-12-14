@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use blitz_traits::events::{
     BlitzPointerEvent, BlitzPointerId, MouseEventButton, MouseEventButtons, Point, PointerCoords,
-    PointerDetails, UiEvent,
+    PointerDetails, UiEventData,
 };
 use dioxus::prelude::*;
 use e2e::native::{Key, Modifiers, Page, mount};
@@ -186,7 +186,7 @@ fn a_double_click_on_a_shrunk_svg_zooms() {
 
 fn finger(x: f32, y: f32, down: bool) -> BlitzPointerEvent {
     BlitzPointerEvent {
-        id: BlitzPointerId::Finger(1),
+        id: BlitzPointerId::finger(1),
         is_primary: true,
         coords: PointerCoords {
             page_x: x,
@@ -218,10 +218,10 @@ fn a_swipe_beside_a_shrunk_svg_starts() {
     let (x, y, width, height) = page.rect(frame);
     let (px, py) = ((x + width * 0.3) as f32, (y + height / 2.0) as f32);
     assert!(page.hits_at(frame, px, py) && !page.hits_at(PICTURE, px, py));
-    page.dispatch(UiEvent::PointerDown(finger(px, py, true)));
-    page.dispatch(UiEvent::PointerMove(finger(px, py + 40.0, true)));
+    page.dispatch(UiEventData::PointerDown(finger(px, py, true)));
+    page.dispatch(UiEventData::PointerMove(finger(px, py + 40.0, true)));
     let transform = page.computed(PICTURE, "transform");
-    page.dispatch(UiEvent::PointerUp(finger(px, py + 40.0, false)));
+    page.dispatch(UiEventData::PointerUp(finger(px, py + 40.0, false)));
     assert!(
         transform.contains("40"),
         "the picture did not follow: {transform:?}"

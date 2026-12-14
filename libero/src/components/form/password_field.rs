@@ -167,7 +167,7 @@ pub fn PasswordField(props: PasswordFieldProps) -> Element {
 
 #[cfg(test)]
 mod tests {
-    use dioxus::dioxus_core::AttributeValue;
+    use dioxus::dioxus_vdom::AttributeValue;
 
     use super::*;
     use crate::LiberoProvider;

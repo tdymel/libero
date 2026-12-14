@@ -22,7 +22,7 @@ pub(in crate::platform::backend) fn is_rtl(mounted: &Rc<MountedData>) -> bool {
 pub(in crate::platform::backend) fn node_is_rtl(doc: &BaseDocument, node_id: NodeId) -> bool {
     doc.get_node(node_id)
         .and_then(|node| node.primary_styles())
-        .is_some_and(|styles| format!("{:?}", styles.clone_direction()) == "Rtl")
+        .is_some_and(|styles| format!("{:?}", styles.get_inherited_box().direction) == "Rtl")
 }
 
 /// [`node_is_rtl`] on the focused node, where Blitz sends a key press.

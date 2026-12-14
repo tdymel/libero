@@ -1,4 +1,4 @@
-use dioxus::dioxus_core::AttributeValue;
+use dioxus::dioxus_vdom::AttributeValue;
 use dioxus::prelude::*;
 
 use crate::{

@@ -684,7 +684,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             consume_context::<Signal<Vec<String>>>().set(vec!["Z".to_string(), "A".to_string()])
         });
-        dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        dom.render_immediate(&mut dioxus::dioxus_vdom::NoOpMutations);
         let unlisted = crate::utils::take_warnings()
             .into_iter()
             .filter(|warning| warning.contains("not in `options`"))
@@ -821,7 +821,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             consume_context::<Signal<Vec<String>>>().set(["C", "B", "A"].map(String::from).to_vec())
         });
-        dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        dom.render_immediate(&mut dioxus::dioxus_vdom::NoOpMutations);
         let after = dioxus_ssr::render(&dom);
         assert_eq!(id_of(&after, "A"), a_before, "{after}");
     }
@@ -847,7 +847,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             consume_context::<Signal<Vec<String>>>().set(vec!["A".to_string(), "B".to_string()])
         });
-        dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        dom.render_immediate(&mut dioxus::dioxus_vdom::NoOpMutations);
         let page = dioxus_ssr::render(&dom);
         assert_eq!(page.matches("name=\"pick\"").count(), 2, "{page}");
         assert!(page.contains("value=\"A\""), "{page}");

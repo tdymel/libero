@@ -2,7 +2,7 @@ mod spinner;
 
 use std::{any::TypeId, borrow::Cow, rc::Rc};
 
-use dioxus::{dioxus_core::AttributeValue, prelude::*};
+use dioxus::{dioxus_vdom::AttributeValue, prelude::*};
 use pictogram_icons_lucide as lucide;
 
 use spinner::{Look, NumberSpinner, Spin};

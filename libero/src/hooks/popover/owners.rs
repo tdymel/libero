@@ -170,7 +170,7 @@ mod tests {
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
         dom.process_events();
-        dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        dom.render_immediate(&mut dioxus::dioxus_vdom::NoOpMutations);
         dom
     }
 

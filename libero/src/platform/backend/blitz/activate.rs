@@ -13,7 +13,7 @@ use blitz_dom::{
     BaseDocument, DocGuard, DocGuardMut, Document, EventDriver, EventHandler, Node, QualName,
     local_name, ns,
 };
-use blitz_traits::events::{DomEvent, DomEventData, EventState};
+use blitz_traits::events::{DomEvent, DomEventData, EventDispatchSource, EventState};
 use dioxus::{
     core::{ElementId, Runtime},
     html::PlatformEventData,
@@ -51,7 +51,7 @@ pub(super) fn click(anchor: &NodeHandle, node_id: NodeId) {
         let Some(runtime) = Runtime::try_current() else {
             return;
         };
-        let data = {
+        let (data, now) = {
             let doc = anchor.doc();
             let Some(node) = doc
                 .get_node(node_id)
@@ -65,11 +65,18 @@ pub(super) fn click(anchor: &NodeHandle, node_id: NodeId) {
             {
                 return;
             }
-            node.synthetic_click_event_data(Modifiers::empty())
+            (
+                node.synthetic_click_event_data(Modifiers::empty()),
+                doc.frame_time(),
+            )
         };
         let mut doc = Shared(anchor.clone());
-        EventDriver::new(&mut doc, Forward(runtime))
-            .handle_dom_event(DomEvent::new(node_id, DomEventData::Click(data)));
+        EventDriver::new(&mut doc, Forward(runtime)).handle_dom_event(DomEvent::new(
+            node_id,
+            DomEventData::Click(data),
+            EventDispatchSource::Script,
+            now,
+        ));
     });
 }
 

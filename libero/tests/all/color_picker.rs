@@ -219,7 +219,7 @@ thread_local! {
 /// must still reach the thumb, the panel's hue and the alpha track's color.
 #[test]
 fn a_new_value_reaches_the_thumb_through_the_skipped_panel() {
-    use dioxus::dioxus_core::{NoOpMutations, VirtualDom};
+    use dioxus::dioxus_vdom::{NoOpMutations, VirtualDom};
 
     fn app() -> Element {
         let value = use_signal(|| ColorCode::hsva(200.0, 0.4, 0.7, 1.0));

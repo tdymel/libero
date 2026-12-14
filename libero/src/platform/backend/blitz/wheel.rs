@@ -76,7 +76,7 @@ pub(super) fn wheeled(event: &Event<WheelData>) {
             event.prevent_default();
             let mut doc = anchor.doc_mut();
             match latch.scroller {
-                Some(node) => doc.scroll_node_by(node, -dx, -dy, |_| {}),
+                Some(node) => doc.scroll_node_by(node, -dx, -dy),
                 None if !locked => doc.scroll_viewport_by(-dx, -dy),
                 None => {}
             }

@@ -1,4 +1,4 @@
-use dioxus::{dioxus_core::AttributeValue, prelude::*};
+use dioxus::{dioxus_vdom::AttributeValue, prelude::*};
 use pictogram_icons_lucide as lucide;
 
 use crate::{

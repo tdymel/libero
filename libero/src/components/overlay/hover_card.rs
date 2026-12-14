@@ -1,6 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 
-use dioxus::{dioxus_core::AttributeValue, prelude::*};
+use dioxus::{dioxus_vdom::AttributeValue, prelude::*};
 
 use super::{
     hover_intent::{LONG_PRESS, TOUCH_LINGER, TRIGGER_WRAPPER_SX, use_hover_intent},

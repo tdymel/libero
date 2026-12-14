@@ -111,7 +111,7 @@ impl ModalContext {
 
 #[cfg(test)]
 mod tests {
-    use dioxus::dioxus_core::VirtualDom;
+    use dioxus::dioxus_vdom::VirtualDom;
     use dioxus::prelude::*;
 
     use std::cell::Cell;
@@ -176,7 +176,7 @@ mod tests {
         dom.rebuild_in_place();
         for _ in 0..3 {
             dom.process_events();
-            dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+            dom.render_immediate(&mut dioxus::dioxus_vdom::NoOpMutations);
         }
         assert_eq!(SHOWN.with(Cell::get), 5000);
     }
@@ -208,7 +208,7 @@ mod tests {
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
         dom.process_events();
-        dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        dom.render_immediate(&mut dioxus::dioxus_vdom::NoOpMutations);
         assert_eq!(CLOSED.with(Cell::get), 1, "only Escape closed");
     }
 

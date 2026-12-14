@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use crate::common::{body, drive_until, render, tags_with};
 
-use dioxus::dioxus_core::{NoOpMutations, ScopeId};
+use dioxus::dioxus_vdom::{NoOpMutations, ScopeId};
 use dioxus::prelude::*;
 use libero::{
     LiberoProvider,

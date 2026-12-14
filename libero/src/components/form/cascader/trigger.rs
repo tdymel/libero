@@ -226,7 +226,7 @@ pub(super) fn cascader_trigger(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dioxus::dioxus_core::AttributeValue;
+    use dioxus::dioxus_vdom::AttributeValue;
 
     fn names(attributes: &[Attribute]) -> Vec<&'static str> {
         attributes.iter().map(|attribute| attribute.name).collect()

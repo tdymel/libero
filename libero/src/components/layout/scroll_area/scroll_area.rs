@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use dioxus::{dioxus_core::AttributeValue, prelude::*};
+use dioxus::{dioxus_vdom::AttributeValue, prelude::*};
 
 use super::{
     handle::{ScrollAreaHandle, inline_x, scroll_to_percent},

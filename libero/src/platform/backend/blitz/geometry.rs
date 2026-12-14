@@ -36,7 +36,7 @@ fn pinned_scroll(doc: &BaseDocument, id: NodeId) -> (f64, f64) {
     while let Some(node) = current {
         let block = node.containing_block();
         let fixed = node.primary_styles().is_some_and(|styles| {
-            styles.clone_position() == style::computed_values::position::T::Fixed
+            styles.get_box().position == style::computed_values::position::T::Fixed
         });
         // `sticky.rs` moved a z-indexed one back already.
         let shifted = node.element_data().is_some_and(|data| {

@@ -1,6 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 
-use blitz_dom::BaseDocument;
+use blitz_dom::{BaseDocument, local_name};
 use dioxus::prelude::*;
 use dioxus_native_dom::NodeHandle;
 
@@ -146,6 +146,6 @@ fn snapshot_attributes(doc: &mut BaseDocument) {
         }
     });
     for id in snapshotted {
-        doc.snapshot_node(id);
+        doc.snapshot_node(id, &local_name!("class"));
     }
 }

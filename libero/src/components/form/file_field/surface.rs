@@ -1,6 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 
-use dioxus::dioxus_core::AttributeValue;
+use dioxus::dioxus_vdom::AttributeValue;
 use dioxus::html::{FileData, HasFileData};
 use dioxus::prelude::*;
 use pictogram_icons_lucide as lucide;

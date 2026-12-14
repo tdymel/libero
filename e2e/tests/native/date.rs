@@ -3,7 +3,7 @@
 
 use blitz_traits::events::{
     BlitzPointerEvent, BlitzPointerId, MouseEventButton, MouseEventButtons, Point, PointerCoords,
-    PointerDetails, UiEvent,
+    PointerDetails, UiEventData,
 };
 use dioxus::prelude::*;
 use e2e::native::{Key, Modifiers, Page, mount};
@@ -512,7 +512,7 @@ fn click_mark(page: &mut Page, label: &str) {
     let at = |down| {
         let (x, y) = (rect.x as f32, rect.y as f32);
         BlitzPointerEvent {
-            id: BlitzPointerId::Mouse,
+            id: BlitzPointerId::MOUSE,
             is_primary: true,
             coords: PointerCoords {
                 page_x: x,
@@ -534,8 +534,8 @@ fn click_mark(page: &mut Page, label: &str) {
             active_pointers: Default::default(),
         }
     };
-    page.dispatch(UiEvent::PointerDown(at(true)));
-    page.dispatch(UiEvent::PointerUp(at(false)));
+    page.dispatch(UiEventData::PointerDown(at(true)));
+    page.dispatch(UiEventData::PointerUp(at(false)));
 }
 
 #[test]

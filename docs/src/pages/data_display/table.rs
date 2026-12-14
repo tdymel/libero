@@ -676,7 +676,7 @@ pub fn TablePage() -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dioxus::dioxus_core::NoOpMutations;
+    use dioxus::dioxus_vdom::NoOpMutations;
     use libero::context::LiberoProvider;
     use std::cell::Cell;
 

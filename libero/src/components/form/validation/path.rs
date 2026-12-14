@@ -1,6 +1,6 @@
 use std::{any::Any, borrow::Cow, fmt, marker::PhantomData, rc::Rc};
 
-use dioxus::dioxus_core::{AttributeValue, IntoAttributeValue};
+use dioxus::dioxus_vdom::{AttributeValue, IntoAttributeValue};
 
 use super::adapter::Adapt;
 

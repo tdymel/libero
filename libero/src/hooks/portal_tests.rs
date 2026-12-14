@@ -4,7 +4,7 @@
 use std::cell::Cell;
 
 use crate::{LiberoProvider, hooks::use_portal};
-use dioxus::dioxus_core::{NoOpMutations, ScopeId, VirtualDom};
+use dioxus::dioxus_vdom::{NoOpMutations, ScopeId, VirtualDom};
 use dioxus::prelude::*;
 
 thread_local! {

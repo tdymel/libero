@@ -45,7 +45,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use dioxus::dioxus_core::{ElementId, NoOpMutations, ScopeId, VirtualDom};
+use dioxus::dioxus_vdom::{ElementId, NoOpMutations, ScopeId, VirtualDom};
 use dioxus::html::{PlatformEventData, SerializedHtmlEventConverter, SerializedMouseData};
 use dioxus::prelude::*;
 use libero::chrono::{NaiveDate, NaiveTime};

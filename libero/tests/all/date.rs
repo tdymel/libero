@@ -6,7 +6,7 @@ use crate::common::{body, render, rules_for, tag_with, tags_with};
 use std::cell::Cell;
 use std::collections::BTreeMap;
 
-use dioxus::dioxus_core::{NoOpMutations, ScopeId, VirtualDom};
+use dioxus::dioxus_vdom::{NoOpMutations, ScopeId, VirtualDom};
 use dioxus::prelude::*;
 use libero::{
     LiberoProvider,

@@ -62,13 +62,13 @@ pub(super) fn node_of(mounted: &Rc<MountedData>) -> Option<(NodeHandle, NodeId)>
 pub(super) fn is_rendered(doc: &BaseDocument, node_id: NodeId) -> bool {
     let styles = |id| doc.get_node(id).and_then(|node| node.primary_styles());
     let visible = styles(node_id).is_none_or(|styles| {
-        styles.clone_visibility() == style::computed_values::visibility::T::Visible
+        styles.get_inherited_box().visibility == style::computed_values::visibility::T::Visible
     });
     visible
         && doc
             .node_chain(node_id)
             .into_iter()
-            .all(|id| styles(id).is_none_or(|styles| !styles.clone_display().is_none()))
+            .all(|id| styles(id).is_none_or(|styles| !styles.get_box().display.is_none()))
 }
 
 pub(in crate::platform::backend) fn element_contains(
@@ -280,7 +280,7 @@ impl ElementApi for BlitzElement {
                 return;
             };
             // A wheel's sign: a positive delta scrolls towards the start.
-            doc.scroll_node_by(node_id, offset.x - x, offset.y - y, |_| {});
+            doc.scroll_node_by(node_id, offset.x - x, offset.y - y);
             notify_scroll();
         });
         Ok(())

@@ -89,8 +89,8 @@ impl ShellProvider for Watching {
     fn set_ime_cursor_area(&self, x: f32, y: f32, width: f32, height: f32) {
         self.inner.set_ime_cursor_area(x, y, width, height);
     }
-    fn get_clipboard_text(&self) -> Result<String, ClipboardError> {
-        self.inner.get_clipboard_text()
+    fn request_clipboard_text(&self) -> Result<(), ClipboardError> {
+        self.inner.request_clipboard_text()
     }
     fn set_clipboard_text(&self, text: String) -> Result<(), ClipboardError> {
         self.inner.set_clipboard_text(text)
@@ -115,5 +115,8 @@ impl ShellProvider for Watching {
     }
     fn drag_window(&self) {
         self.inner.drag_window();
+    }
+    fn open_devtools(&self, doc_id: usize) {
+        self.inner.open_devtools(doc_id);
     }
 }
