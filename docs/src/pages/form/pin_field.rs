@@ -51,7 +51,8 @@ pub fn PinFieldPage() -> Element {
                         .doc("Lets a phone offer the code it just received."),
                     prop("separator", "Element").doc("Rendered between the cells, such as a dash. On a row too narrow for every cell, the separators shrink away first, so the cells keep their touch size."),
                     prop("name", "FieldName<String>").doc("What the pin posts as. A path such as `Login::FIELDS.code()` also binds the pin to the surrounding `Form`'s value when the field has no `oninput`."),
-                    prop("autofocus", "bool").default("false").doc("Focuses the first cell on mount."),
+                    prop("read_paste", "Callback<String, String>").doc("Reads the code out of pasted or autofilled text, such as an invite link that ends in it. It gets text of three characters or more, never a typed character. What it returns is filtered by `kind` like typed characters."),
+                    prop("autofocus", "bool").default("false").doc("Focuses the first cell on mount, also inside a dialog, whose focus trap starts there."),
                     prop("label", "Caption")
                         .doc("The field's caption, above the cells. It names the group of cells."),
                     prop("description", "Caption").doc("Between the label and the cells. Where the code came from."),
