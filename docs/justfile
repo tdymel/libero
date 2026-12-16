@@ -18,9 +18,12 @@ import 'android.just'
 # Target dir `target/main`, so `cargo` picks it up too - not just these recipes.
 # Host builds (tests, native) link with mold: linking the test binaries is most
 # of an incremental rebuild. wasm keeps rust-lld, since the flag is host-only.
+# With kache installed, it caches every build; the crates you edit stay incremental.
 cargo-config:
     mkdir -p {{root}}/.cargo
-    printf '# Written by `just cargo-config` - do not edit.\n[build]\ntarget-dir = "target/main"\n\n[target.x86_64-unknown-linux-gnu]\nrustflags = ["-C", "link-arg=-fuse-ld=mold"]\n' > {{root}}/.cargo/config.toml
+    printf '# Written by `just cargo-config` - do not edit.\n[build]\ntarget-dir = "target/main"\n' > {{root}}/.cargo/config.toml
+    ! command -v kache > /dev/null || printf 'rustc-wrapper = "kache"\n\n[env]\nKACHE_ADAPTIVE_INCREMENTAL = "1"\n' >> {{root}}/.cargo/config.toml
+    printf '\n[target.x86_64-unknown-linux-gnu]\nrustflags = ["-C", "link-arg=-fuse-ld=mold"]\n' >> {{root}}/.cargo/config.toml
 
 # The whole workspace.
 test:

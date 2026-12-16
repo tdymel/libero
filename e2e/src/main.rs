@@ -361,10 +361,11 @@ fn start_artifacts(port: u16, started: SystemTime) -> Result<PathBuf> {
                 .as_millis()
                 .to_string(),
         );
-        // sccache for `dx` and the test build too, unless the caller chose a wrapper: a cold
-        // fixture wasm took 204 s, 133 s from a warm cache; cargo's fingerprints ignore it.
-        if std::env::var_os("RUSTC_WRAPPER").is_none() && has_sccache() {
-            std::env::set_var("RUSTC_WRAPPER", "sccache");
+        // A compiler cache for `dx` and the test build too, unless the caller chose a wrapper.
+        if std::env::var_os("RUSTC_WRAPPER").is_none()
+            && let Some(cache) = ["kache", "sccache"].into_iter().find(|name| runs(name))
+        {
+            std::env::set_var("RUSTC_WRAPPER", cache);
         }
     }
     Ok(artifacts)
@@ -539,8 +540,8 @@ fn finish(outcome: Outcome, passthrough: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn has_sccache() -> bool {
-    Command::new("sccache")
+fn runs(program: &str) -> bool {
+    Command::new(program)
         .arg("--version")
         .output()
         .is_ok_and(|output| output.status.success())

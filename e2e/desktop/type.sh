@@ -13,7 +13,7 @@ set -u
 if [ -z "${LSX_IN_XVFB:-}" ]; then
     [ $# -ge 4 ] || { grep '^#   e2e' "$0"; exit 2; }
     root=$(cd "$(dirname "$0")/../.." && pwd)
-    (cd "$root" && RUSTC_WRAPPER=sccache cargo build -q -p e2e-fixtures --features desktop --target-dir "$1") || exit 2
+    (cd "$root" && cargo build -q -p e2e-fixtures --features desktop --target-dir "$1") || exit 2
     LSX_IN_XVFB=1 exec "$(dirname "$0")/xvfb.sh" -s "-screen 0 1280x800x24" "$0" "$@"
 fi
 
