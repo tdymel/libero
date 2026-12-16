@@ -17,8 +17,7 @@ use crate::{
     hooks::{
         Align, ElementHandle, PopoverOptions, Rect, escape_closes, place, placement_sx, use_css,
         use_element, use_escape_dismiss, use_focus_within, use_popover_on, use_portal_slot,
-        use_press_away, use_press_marker, use_range_css, use_resize_fallback, use_responsive,
-        use_theme,
+        use_press_away, use_press_marker, use_range_css, use_responsive, use_theme,
     },
     platform::{Dimensions, ElementApi, document, keyboard, when_laid_out},
     sx::{FORCED_COLORS, REDUCED_MOTION, StaticSx, Sx, ThemeAwareValue, sx},
@@ -314,7 +313,7 @@ pub fn Tooltip(props: TooltipProps) -> Element {
     let touch_open = use_hook(|| Rc::new(Cell::new(false)));
     // That focus is ours: it must not hold the bubble open as keyboard focus.
     let ours = use_hook(|| Rc::new(Cell::new(false)));
-    let focus = use_focus_within(move || vec![anchor.mounted()], {
+    let focus = use_focus_within({
         let (pressed, touch_open, ours) = (pressed.clone(), touch_open.clone(), ours.clone());
         move |change| {
             let mut focused = focused;
@@ -509,7 +508,6 @@ pub(crate) fn TooltipPinned(
     // A label that changes size while shown is measured again.
     let mut resized = use_signal(|| 0u64);
     let on_resize = move |_: Event<ResizeData>| resized += 1;
-    use_resize_fallback(floating, on_resize);
     use_effect(use_reactive!(|shown| {
         let tries = retry();
         let _ = resized();

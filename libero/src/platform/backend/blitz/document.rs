@@ -1,7 +1,7 @@
 use blitz_dom::{QualName, ns};
 
 use super::FreeDoc;
-use super::{BlitzElement, PRESS, anchor, doc, run_or_defer};
+use super::{BlitzElement, anchor, doc, run_or_defer};
 use crate::platform::{Dimensions, DocumentApi, ElementApi, PlatformError, Read};
 
 pub(in crate::platform::backend) fn document() -> Option<&'static dyn DocumentApi> {
@@ -35,19 +35,11 @@ impl DocumentApi for BlitzDocument {
         let anchor = anchor()?;
         let doc = anchor.free_doc()?;
         let focused = doc.get_focussed_node_id();
-        // Focus unmoved since a press means Blitz has yet to move it there.
-        let pressed = PRESS.get().filter(|&(before, target)| {
-            before == focused
-                && doc
-                    .get_node(target)
-                    .is_some_and(|node| node.flags.is_in_document())
-        });
         // The wrapper holds focus for nothing: `<html>`, as Blitz answers then.
         let wrapper = self::doc().and_then(|doc| doc.wrapper_id());
-        let node_id = match pressed {
-            Some((_, target)) => target,
-            None if focused == wrapper => doc.root_element().id,
-            None => focused?,
+        let node_id = match focused == wrapper {
+            true => doc.root_element().id,
+            false => focused?,
         };
         drop(doc);
         Some(Box::new(BlitzElement { anchor, node_id }))

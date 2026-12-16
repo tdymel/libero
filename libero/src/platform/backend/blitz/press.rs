@@ -15,9 +15,8 @@ use super::{
 use crate::platform::scroll::{EDGE_SWIPE_MARK, SWIPE_CLOSE_ATTR, SWIPE_HANDLE_ATTR, SwipePress};
 
 thread_local! {
-    /// A press whose focus move Blitz has not made yet: the focus owner at the
-    /// press, and the focusable it hit. See [`Listener`].
-    pub(super) static PRESS: Cell<Option<(Option<NodeId>, NodeId)>> = const { Cell::new(None) };
+    /// The focusable the last press hit, until its click has bubbled. See [`activated`].
+    static PRESS: Cell<Option<NodeId>> = const { Cell::new(None) };
 
     /// Whether a press is under way, until its click has run.
     static PRESSING: Cell<bool> = const { Cell::new(false) };
@@ -39,7 +38,7 @@ thread_local! {
 /// focused node. `None` after a press on nothing focusable.
 pub(super) fn activated(doc: &BaseDocument) -> Option<NodeId> {
     match PRESS.get() {
-        Some((_, target)) => Some(target),
+        Some(target) => Some(target),
         None if BLANK_PRESS.get() => None,
         None => doc.get_focussed_node_id(),
     }
@@ -78,7 +77,9 @@ pub(super) fn pressed(event: &Event<PointerData>) {
         // The wrapper is no press target: Blitz sends such a press's focus to `<html>`.
         let target = focusable_ancestor(&doc, hit).filter(|&target| Some(target) != wrapper);
         removed::record(&doc, target);
-        Some(target.map(|target| (doc.get_focussed_node_id(), target)))
+        // Blitz moves focus next: its `focusin` asks where from.
+        focus::watch(&doc);
+        Some(target)
     });
     let blank = matches!(press, Some(None));
     BLANK_PRESS.set(blank);
@@ -236,15 +237,6 @@ pub(in crate::platform::backend) fn swipe_press(event: &Event<PointerData>, id: 
 pub(super) fn forget_press() {
     PRESS.set(None);
     HIT.set(None);
-}
-
-/// A prevented click stopped short of [`Listener`]: Blitz's default moves no focus, so the
-/// press's move happens here, as the wrapper would have made it.
-pub(in crate::platform::backend) fn click_stopped() {
-    if let Some((before, target)) = PRESS.get().filter(|_| !focus::press_kept_focus()) {
-        activate::focus_pressed(before, target);
-    }
-    forget_press();
 }
 
 /// [`HIT`], walked up to the nearest `boundary`: nested when an interactive

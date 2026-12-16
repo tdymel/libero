@@ -20,7 +20,6 @@ use crate::{
     hooks::{
         ripple_sx, use_gradient_style, use_range_css, use_ripple, use_shared_cache, use_theme,
     },
-    platform::click_stopped,
     sx::{StaticSx, Sx, ThemeAwareValue, sx},
     theme::{
         BUTTON_HEIGHT, ButtonDefaults, CssVar, Gradient, LOADER_SIZE, Responsive, SURFACE_LABEL,
@@ -516,7 +515,6 @@ pub fn Button(props: ButtonProps) -> Element {
         if loading || disabled {
             event.prevent_default();
             event.stop_propagation();
-            click_stopped();
             return;
         }
         if props.ripple {

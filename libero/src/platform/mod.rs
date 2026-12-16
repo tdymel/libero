@@ -75,8 +75,8 @@ pub(crate) use capture::{
 };
 pub use capture::{MediaDevice, UserMediaError};
 pub(crate) use click::{
-    OutsidePress, follow_pointer, hits_inline_boxes, nested_interactive,
-    nested_interactive_pointer, on_pointer_release, padding_press, reads_click_targets,
+    OutsidePress, follow_pointer, nested_interactive, nested_interactive_pointer,
+    on_pointer_release, padding_press, reads_click_targets, released_unseen, sits_on_baseline,
     swallow_outside_clicks,
 };
 pub(crate) use clipboard::clipboard;
@@ -123,11 +123,9 @@ pub(crate) use fcm::{
 pub use file_dialog::fake_file_dialog;
 pub(crate) use file_dialog::pick_files;
 pub(crate) use focus::{
-    FocusMove, SilentFocusApi, SilentFocusSubscription, blur_counts, click_stopped,
     element_contains, focus_entered_from, focus_is_in, focus_lands_in, focus_left,
     focus_press_without_ring, focus_pressed, focus_ring_shown, focus_selector_without_ring,
-    focus_selectors, focus_visible, focus_without_ring, input_serial, reads_dom_synchronously,
-    silent_focus,
+    focus_selectors, focus_visible, focus_without_ring, reads_dom_synchronously,
 };
 pub(crate) use form::{lifts_legends, submit_event, submit_listeners};
 pub(crate) use fullscreen::{FullscreenApi, FullscreenSubscription, fullscreen};
@@ -176,8 +174,7 @@ pub(crate) use media_query::hydrating;
 pub use media_query::{MediaQueryApi, MediaQuerySubscription, media_query};
 pub(crate) use motion::prefers_reduced_motion;
 pub(crate) use paint::{
-    aligns_logical_text, clamps_lines, clips_background_to_text, colors_form_controls,
-    draws_backdrop_filter, fires_image_errors, fits_svg_images, paints_outer_inline_backgrounds,
+    clamps_lines, colors_form_controls, draws_backdrop_filter, fires_image_errors, fits_svg_images,
     spaces_inline_boxes,
 };
 pub use permission::PermissionState;
@@ -190,15 +187,15 @@ pub(crate) use press::{PRESS_MARKER_ATTR, PressApi, PressSubscription, press};
 pub(crate) use push::{PushApi, push};
 pub use push::{PushEndpoint, PushError, PushOptions};
 pub(crate) use regex::{PreparedText, RegexMatch, regex_api};
-pub(crate) use resize::{is_measured_resize, observe_resize, on_resize};
+pub(crate) use resize::{observe_resize, on_resize};
 pub use save_file::{SaveOutcome, save_file};
 pub(crate) use scroll::{
     EDGE_SWIPE_MARK, EdgeBand, PinnedLayers, SCRIPT_READY, SCROLL_QUIET, SWIPE_CLOSE_ATTR,
-    SheetPan, clips_z_indexed, draws_own_scrollbars, fires_scroll_end, fires_scroll_on_scroll_to,
-    hold_edge_pan, hold_sheet_pan, holds_edge_pan_by_pointer, on_element_scroll,
-    on_viewport_resize, refuses_edge_swipe, reserves_rows_in_tables, scroll_chain_into_view,
-    scroll_range, scroll_timelines, scrolls_on_keys, snaps_scroll, swipe_press, unpinned_scroll,
-    wheel_is_paged, wheel_travel_y,
+    SheetPan, clips_z_indexed, draws_own_scrollbars, fires_scroll_end, hold_edge_pan,
+    hold_sheet_pan, holds_edge_pan_by_pointer, on_element_scroll, on_viewport_resize,
+    refuses_edge_swipe, reserves_rows_in_tables, scroll_chain_into_view, scroll_range,
+    scroll_timelines, scrolls_on_keys, snaps_scroll, swipe_press, unpinned_scroll, wheel_is_paged,
+    wheel_travel_y,
 };
 pub use scroll::{ScrollApi, ScrollSubscription, scroll};
 pub(crate) use select::opens_select_picker;
@@ -217,8 +214,7 @@ pub(crate) use system_notification::{
     NotificationEvent, ShownNotification, raise_window, system_notification,
 };
 pub(crate) use table::{
-    fires_cell_resize, hits_absolute_in_text, infers_grid_cells, lays_out_captions,
-    moves_table_rows, sticks_table_heads, widens_sized_tables,
+    infers_grid_cells, lays_out_captions, moves_table_rows, sticks_table_heads, widens_sized_tables,
 };
 pub use task::awaits_layout;
 pub(crate) use task::{

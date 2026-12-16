@@ -7,9 +7,9 @@ use super::accordion::AccordionPart;
 use crate::{
     components::{
         common::{
-            COARSE_POINTER, COARSE_TARGET, ClassList, HtmlTag, Input, LogicalTextAlign,
-            OptionLabel, Options, Parts, States, disabled_look_sx, draw_svg, has_shortcut_modifier,
-            inset_focus_ring_sx, use_closing_focus, use_identity_keys,
+            COARSE_POINTER, COARSE_TARGET, ClassList, HtmlTag, Input, OptionLabel, Options, Parts,
+            States, disabled_look_sx, draw_svg, has_shortcut_modifier, inset_focus_ring_sx,
+            use_closing_focus, use_identity_keys,
         },
         layout::{Collapse, use_box},
     },
@@ -53,7 +53,7 @@ static ACCORDION_SX: StaticSx = StaticSx::new(|| {
                 .font("inherit")
                 .letter_spacing("inherit")
                 .color("inherit")
-                .text_align_start()
+                .text_align("start")
                 .cursor("pointer")
                 // A real height: stacked triggers leave no room for a `::before` overhang.
                 .media(COARSE_POINTER, sx().min_height(COARSE_TARGET)),

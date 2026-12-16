@@ -24,7 +24,7 @@ use crate::{
         use_localization, use_theme,
     },
     localization::fill,
-    platform::{ElementApi, blur_counts, focus_tab_from, focus_without_ring, is_tab},
+    platform::{ElementApi, focus_tab_from, focus_without_ring, is_tab},
     sx::{StaticSx, Sx, ThemeAwareValue, sx},
     theme::{FIELD_PADDING_X, FOCUS_RING_WIDTH, Responsive, Size, ios_text_floor_sx},
     utils::digits_of,
@@ -824,8 +824,8 @@ fn phone_picker(picker_box: BoxStyle, button: PickerButton) -> Element {
                 state.toggle();
             }
         })
-        .event("onblur", move |event: FocusEvent| {
-            if blur_counts(&event) && hold.closes_on_blur() {
+        .event("onblur", move |_: FocusEvent| {
+            if hold.closes_on_blur() {
                 state.close();
             }
         })

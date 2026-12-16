@@ -3,7 +3,7 @@ use pictogram_icons_lucide as lucide;
 
 use crate::{
     components::{
-        common::{Glyph, HtmlTag, Input, LogicalTextAlign, States, base_props},
+        common::{Glyph, HtmlTag, Input, States, base_props},
         data_display::{Icon, SvgData},
         form::{LightState, use_fieldset_disabled},
         layout::{Box, use_box},
@@ -58,7 +58,7 @@ static TREE_ITEM_SX: StaticSx = StaticSx::new(|| {
             .font("inherit")
             // Not in the `font` shorthand, and a `<button>`'s UA sheet resets it (todo 2376).
             .letter_spacing("inherit")
-            .text_align_start()
+            .text_align("start")
             .cursor("pointer")
             // A row's label takes the row's cursor, `not-allowed` while disabled.
             .selector("&[data-tree-activate]", sx().cursor("inherit"))

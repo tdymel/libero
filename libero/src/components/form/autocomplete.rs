@@ -151,7 +151,6 @@ pub fn Autocomplete<T: Options>(props: AutocompleteProps<T>) -> Element {
     let input_element = use_element();
     let focus_open = use_focus_open(
         props.open_on_focus && !disabled && !readonly,
-        input_element,
         use_callback(move |()| state.open()),
         None,
     );

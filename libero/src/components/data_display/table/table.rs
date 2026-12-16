@@ -10,17 +10,17 @@ use crate::{
     components::{
         accessibility::use_announcer,
         common::{
-            COARSE_POINTER, ClassList, HtmlTag, Input, LogicalTextAlign, Parts, Sides, States,
-            Variables, attr, coarse_hit_area_sx, inset_focus_ring_sx, inset_ring_sides_sx,
-            names_itself, use_name_warning, variables,
+            COARSE_POINTER, ClassList, HtmlTag, Input, Parts, Sides, States, Variables, attr,
+            coarse_hit_area_sx, inset_focus_ring_sx, inset_ring_sides_sx, names_itself,
+            use_name_warning, variables,
         },
         form::use_responsive_checkbox_look,
         layout::{scroll_area_base, use_box},
         overlay::MenuPart,
     },
     hooks::{
-        use_debounced_callback, use_element, use_formats, use_id, use_localization, use_range_css,
-        use_resize_fallback, use_responsive, use_theme,
+        use_debounced_callback, use_formats, use_id, use_localization, use_range_css,
+        use_responsive, use_theme,
     },
     platform::{
         ElementApi, SCROLL_MARGIN_BOTTOM_VAR, SCROLL_MARGIN_VAR, spaces_inline_boxes,
@@ -131,7 +131,7 @@ static TABLE_SX: StaticSx = StaticSx::new(|| {
     .border_spacing("0")
     .selector(
         "& th, & td",
-        sx().text_align_start().vertical_align("middle"),
+        sx().text_align("start").vertical_align("middle"),
     )
     .selector("& thead th", sx().font_weight("600"))
     .selector(
@@ -163,7 +163,7 @@ static TABLE_SX: StaticSx = StaticSx::new(|| {
     )
     .selector(
         "& th[data-align=\"end\"], & td[data-align=\"end\"]",
-        sx().text_align_end(),
+        sx().text_align("end"),
     )
     // The button takes the padding, so all of it clicks. Marked from Rust:
     // `th:has(button)` never matches natively.
@@ -405,9 +405,9 @@ static TABLE_SX: StaticSx = StaticSx::new(|| {
         "& th[data-resizable], & th[data-draggable]",
         sx().position("relative"),
     )
-    // The header cell's box, measured for a resize's start width, a drag's layout or a pin's room.
+    // The header cell's box, measured for a resize's start width, or a drag's layout.
     .selector(
-        "& [data-resize-box], & [data-drag-box], & [data-pin-box]",
+        "& [data-resize-box], & [data-drag-box]",
         sx().position("absolute")
             .top("0")
             .bottom("0")
@@ -1003,7 +1003,7 @@ fn select_width(size: Size) -> String {
 }
 
 fn caption_sx() -> Sx {
-    sx().text_align_start()
+    sx().text_align("start")
         .font_weight("600")
         .padding(TableDefaults::padding())
 }
@@ -1419,7 +1419,7 @@ pub fn Table<T: Clone + PartialEq + 'static>(mut props: TableProps<T>) -> Elemen
     // The shown rows, which a reorder's slots map to.
     let mut shown_rows = use_hook(|| CopyValue::new(Vec::<VisibleRow>::new()));
     let onrowreorder = props.onrowreorder;
-    let row_focus = use_row_focus(column_drag.table);
+    let row_focus = use_row_focus();
     let grid_focus = use_grid_focus(column_drag.table, column_drag.region);
     let reorder_rows = use_callback(move |step: SortableMove| {
         let shown = shown_rows.peek();
@@ -1523,13 +1523,10 @@ pub fn Table<T: Clone + PartialEq + 'static>(mut props: TableProps<T>) -> Elemen
     let lift = use_signal(|| None::<(usize, usize)>);
     // Blitz sticks each column header, not the `thead`: the filters row sticks under them by hand (todo 1402).
     let sticky_filters = sticks && props.header_filters && !sticks_table_heads();
-    let head_cell = use_element();
     let mut head_cell_height = use_signal(|| 0.0);
-    use_resize_fallback(head_cell, move |event| {
-        if let (true, Ok(size)) = (sticky_filters, event.get_border_box_size())
-            && *head_cell_height.peek() != size.height
-        {
-            head_cell_height.set(size.height);
+    let head_cell = use_callback(move |height: f64| {
+        if *head_cell_height.peek() != height {
+            head_cell_height.set(height);
         }
     });
     let scrolls = props.scroll || bounded;
@@ -2170,7 +2167,7 @@ pub fn Table<T: Clone + PartialEq + 'static>(mut props: TableProps<T>) -> Elemen
                     .map(|reorder| reorder.header_cell(group_rows + 1)),
                 reorder: reorder.clone(),
                 filters: filter_cells,
-                head_probe: sticky_filters.then_some(head_cell),
+                on_head_cell: sticky_filters.then_some(head_cell),
                 resize,
                 drag: drags.then_some(column_drag),
                 on_head_height: sticks.then(|| EventHandler::new(move |height| head.set(height))),

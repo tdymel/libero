@@ -245,8 +245,6 @@ The performance scenarios (units `perf`, `table_perf`) are no skips but run on r
 | `modal::the_trap_follows_positive_tabindex` | android | 958: element identity on the WebView |
 | `modal::the_trap_follows_positive_tabindex` | desktop | 958: element identity on the WebView |
 | `modal::the_trap_follows_positive_tabindex` | ios | 958: element identity on the WebView |
-| `multi_select::a_pointer_removal_keeps_the_chip_focus` | native | 3406: Blitz hands a removed chip's focus to a container div, parked with native |
-| `multi_select::the_chips_take_the_focus_and_remove` | native | 3406: Blitz hands a removed chip's focus to a container div, parked with native |
 | `native_select::the_arrows_step_a_focused_native_select` | desktop | WebKitGTK opens the picker on an arrow |
 | `native_select::the_arrows_step_a_focused_native_select` | ios | WKWebView opens the picker on an arrow |
 | `native_select::the_arrows_step_a_focused_native_select` | native | a listbox Select stands in for the \<select> on Blitz |
@@ -265,10 +263,8 @@ The performance scenarios (units `perf`, `table_perf`) are no skips but run on r
 | `phone_field::a_picker_the_keyboard_covers_scrolls_back_with_its_list` | android | the keyboard's height is the device's: the first scenario covers it |
 | `phone_field::a_picker_the_keyboard_covers_scrolls_back_with_its_list` | desktop | no soft keyboard, and wry's window is not resized here |
 | `phone_field::a_picker_the_keyboard_covers_scrolls_back_with_its_list` | ios | the simulator cannot shrink the viewport as a soft keyboard does |
-| `phone_field::a_picker_the_keyboard_covers_scrolls_back_with_its_list` | native | Blitz reports no window resize (todo 2129) |
 | `phone_field::the_country_list_fits_a_viewport_the_keyboard_shrank` | desktop | no soft keyboard, and wry's window is not resized here |
 | `phone_field::the_country_list_fits_a_viewport_the_keyboard_shrank` | ios | the simulator cannot shrink the viewport as a soft keyboard does |
-| `phone_field::the_country_list_fits_a_viewport_the_keyboard_shrank` | native | Blitz reports no window resize (todo 2129) |
 | `picker_dialog::android_a_color_pickers_text_box_raises_the_keyboard` | all but android | only a phone app keeps the field's keyboard down under a mouse |
 | `picker_dialog::android_a_date_pickers_text_box_raises_the_keyboard` | all but android | only a phone app keeps the field's keyboard down under a mouse |
 | `picker_dialog::android_arrow_down_enters_a_color_picker` | all but android | the web's `:focus` answer is covered by the dialog contract |
@@ -318,7 +314,6 @@ The performance scenarios (units `perf`, `table_perf`) are no skips but run on r
 | `scroll_area::a_drag_over_a_lift_keeps_the_capture_in_a_webview` | web | a_thumb_drag_outlives_a_lift holds the press across the lift |
 | `scroll_area::a_jump_mid_list_renders_the_window_there` | android | 2177: the WebView does not follow the jump |
 | `scroll_area::a_scroll_right_after_the_plain_to_windowed_switch_moves_the_window` | android | 2177: the WebView does not follow the jump |
-| `scroll_area::a_spread_tag_keeps_the_handle_s_rtl_scroll_to` | native | 707: Blitz clamps an RTL scroll_to at 0, so neither area moves; a spread tag is a WebView's anyway |
 | `scroll_area::a_wide_shrink_away_from_the_end_gives_the_width_back` | native | Blitz draws no layer to hold a width |
 | `scroll_area::rows_stay_in_view_through_a_fling` | android | 2131: rows trail a WebView fling; skeleton bars paint the gap |
 | `scroll_area::rows_stay_in_view_through_a_fling` | desktop | 2131: rows trail a WebView fling, 80px of 120; skeleton bars paint the gap |
@@ -453,8 +448,6 @@ The performance scenarios (units `perf`, `table_perf`) are no skips but run on r
 | `tabs::tab_leaves_the_strip_from_a_focused_unselected_tab` | desktop | 958: element identity on the WebView |
 | `tabs::up_and_down_move_between_vertical_tabs` | android | 958: element identity on the WebView |
 | `tabs::up_and_down_move_between_vertical_tabs` | desktop | 958: element identity on the WebView |
-| `tags_field::a_pointer_removal_keeps_the_focus` | native | 3406: Blitz hands a removed chip's focus to a container div, parked with native |
-| `tags_field::the_chip_cursor_reaches_the_tags` | native | 3406: Blitz hands a removed chip's focus to a container div, parked with native |
 | `theme_defaults::an_unset_hover_card_align_follows_the_theme` | ios | a touch screen has no hover |
 | `theme_defaults::an_unset_hover_card_side_follows_the_theme` | ios | a touch screen has no hover |
 | `toolbar::a_hidden_tab_stop_hands_the_stop_on` | android | 5165: a WebView queries no item, so its stop stays |
@@ -504,8 +497,6 @@ The performance scenarios (units `perf`, `table_perf`) are no skips but run on r
 | `tour::tab_stays_in_the_card` | android | 959: Tab leaves a trap for the body on the WebView |
 | `tour::tab_stays_in_the_card` | desktop | 959: Shift+Tab from the first control leaves a trap on the WebView |
 | `tour::tab_stays_in_the_card` | ios | 959: Shift+Tab from the first control leaves a trap on the WebView |
-| `tree::a_collapse_from_outside_takes_focus_to_the_parent` | native | 3406: Blitz hands the vanished row's focus to a container div, parked with native |
-| `tree::a_vanished_rows_button_hands_focus_to_the_next_row` | native | 3406: Blitz hands the vanished button's focus to a container div, parked with native |
 | `use_back::android_back_steps_down_below_a_menu` | all but android | 2003: no Back key off Android |
 | `use_back::android_back_steps_down_twice_without_a_tap` | all but android | 3322: no Back key off Android |
 | `use_back::android_back_walks_the_routes` | all but android | 3384: no Back key off Android |
@@ -526,10 +517,8 @@ The performance scenarios (units `perf`, `table_perf`) are no skips but run on r
 | `use_swipe::an_edge_swipe_reopens_a_drawer_five_times` | desktop | 1126: no touch input under Xvfb |
 | `use_swipe::an_edge_swipe_yields_on_a_scroller_control` | desktop | 1126: no touch input under Xvfb |
 | `use_swipe::an_edge_swipe_yields_on_a_scroller_control_under_rtl` | desktop | 1126: no touch input under Xvfb |
-| `use_swipe::an_edge_swipe_yields_on_a_scroller_control_under_rtl` | native | 707: Blitz clamps an RTL scroller at 0, so its left overflow is out of reach |
 | `use_swipe::an_edge_swipe_yields_to_a_scrolled_inner_scroller` | desktop | 1126: no touch input under Xvfb |
 | `use_swipe::an_edge_swipe_yields_to_a_scrolled_inner_scroller_under_rtl` | desktop | 1126: no touch input under Xvfb |
-| `use_swipe::an_edge_swipe_yields_to_a_scrolled_inner_scroller_under_rtl` | native | 707: Blitz clamps an RTL scroller at 0, so its left overflow is out of reach |
 | `video::every_audio_source_failing_shows_the_error` | native | Blitz plays no media and shows the fallback |
 | `video::every_audio_source_failing_shows_the_error` | web | audio::every_source_failing_shows_the_error is the web's arm |
 | `video::every_video_source_failing_shows_the_error` | native | Blitz plays no media and shows the fallback |

@@ -46,8 +46,8 @@ fn a_row_starts_its_content_at_the_edge() {
     );
 }
 
-/// Review 449 natively: Blitz focuses a clicked row button after the click's
-/// handlers, so the tree took focus back too early and the arrows were dead.
+/// Review 449 natively: the tree takes focus back from a clicked row button, or the
+/// arrows are dead.
 #[test]
 fn the_arrows_work_after_a_click_on_a_row_button() {
     let mut page = mount(|| {

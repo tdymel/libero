@@ -352,12 +352,6 @@ each cell of that row, and names the row's toggle "Details for Cherry".
 
 ### Limits
 
-- On Blitz, once a `max_height` table's rows scroll, a click on a header's sort
-  or menu button misses: Blitz hit-tests the header where it sat before the
-  scroll. Tab to the button and press Enter instead.
-- On Blitz, the same holds for a pinned column's cells once the table scrolls
-  sideways. In a right-to-left page Blitz cannot scroll a wide table at all
-  (todo 707), so pinning shows no effect there.
 - On Blitz, a `max_height` table's scrollbar is the native one and runs past
   the header too.
 - On Blitz, a `sticky_header` holds against the window and a `ScrollArea` as on

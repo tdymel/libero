@@ -19,8 +19,7 @@ use crate::{
     hooks::{
         Align, DismissOptions, ElementHandle, POPOVER_AVAILABLE_HEIGHT, PopoverOptions, Side,
         owner_link, placement_sx, use_dismiss, use_element, use_focus_within, use_popover_on,
-        use_press_away, use_press_marker, use_range_css, use_resize_fallback, use_responsive,
-        use_theme,
+        use_press_away, use_press_marker, use_range_css, use_responsive, use_theme,
     },
     platform::{ElementApi, PlatformError, is_tab, next_task, scrolls_on_keys},
     sx::{Property, StaticSx, ThemeAwareValue, sx},
@@ -307,7 +306,7 @@ pub fn HoverCard(props: HoverCardProps) -> Element {
     let text_stop = open && overflows();
 
     // Element 0 is the trigger, 1 the card.
-    let focus = use_focus_within(move || vec![anchor.mounted(), floating.mounted()], {
+    let focus = use_focus_within({
         let (pressed, returning) = (pressed.clone(), returning.clone());
         let card_press = card_press.clone();
         move |change| {
@@ -334,14 +333,10 @@ pub fn HoverCard(props: HoverCardProps) -> Element {
                     }
                 }
                 (element, false) => {
-                    if element == 0 || change.in_group == Some(false) {
+                    if element == 0 {
                         returning.set(false);
                     }
-                    match change.in_group {
-                        Some(true) => {}
-                        Some(false) => left(),
-                        None => focus_left(),
-                    }
+                    focus_left();
                 }
             }
         }
@@ -372,7 +367,6 @@ pub fn HoverCard(props: HoverCardProps) -> Element {
             }
         });
     };
-    use_resize_fallback(floating, move |_| measure());
 
     crate::components::common::use_name_warning(
         crate::components::common::names_itself(&props.attributes),

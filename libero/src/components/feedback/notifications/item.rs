@@ -175,33 +175,30 @@ pub(super) fn NotificationItem(props: ItemProps) -> Element {
         elements.write().remove(&id);
     });
     let item = move || store.elements.peek().get(&id).cloned();
-    let focus = use_focus_within(
-        move || vec![item()],
-        move |change| {
-            let mut focused = store.focused;
-            if !change.within {
-                if *focused.peek() == Some(id) {
-                    focused.set(None);
-                }
-                return;
+    let focus = use_focus_within(move |change| {
+        let mut focused = store.focused;
+        if !change.within {
+            if *focused.peek() == Some(id) {
+                focused.set(None);
             }
-            if let (Some(host), Some(mounted)) = (store.host_selector(), item()) {
-                *before_host.borrow_mut() = focusable_before(&mounted, &host).ok().flatten();
-            }
-            if !*store.handing_off.peek()
-                && let Some(from) = change.entered_from("[data-notification]")
-            {
-                // The host as the boundary answers `None` for a `from` inside it.
-                let in_host = store
-                    .host_selector()
-                    .is_some_and(|host| from.is_some() && change.entered_from(&host).is_none());
-                let (mut return_in_host, mut return_to) = (store.return_in_host, store.return_to);
-                return_in_host.set(in_host);
-                return_to.set(from.map(Rc::from));
-            }
-            focused.set(Some(id))
-        },
-    );
+            return;
+        }
+        if let (Some(host), Some(mounted)) = (store.host_selector(), item()) {
+            *before_host.borrow_mut() = focusable_before(&mounted, &host).ok().flatten();
+        }
+        if !*store.handing_off.peek()
+            && let Some(from) = change.entered_from("[data-notification]")
+        {
+            // The host as the boundary answers `None` for a `from` inside it.
+            let in_host = store
+                .host_selector()
+                .is_some_and(|host| from.is_some() && change.entered_from(&host).is_none());
+            let (mut return_in_host, mut return_to) = (store.return_in_host, store.return_to);
+            return_in_host.set(in_host);
+            return_to.set(from.map(Rc::from));
+        }
+        focused.set(Some(id))
+    });
 
     let states: Input<States> = States::default().with("leaving", leaving).into();
     let mut hovered = store.hovered;

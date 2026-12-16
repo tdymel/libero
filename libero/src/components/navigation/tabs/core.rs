@@ -390,15 +390,11 @@ fn TabStrip(
     };
     let list_element = use_element();
     // Focus leaving the strip hands the tab stop back to the selected tab.
-    // Also on Blitz, whose Tab fires no blur.
-    let focus = use_focus_within(
-        move || vec![list_element.mounted()],
-        move |change| {
-            if !change.within {
-                focus_on(None);
-            }
-        },
-    );
+    let focus = use_focus_within(move |change| {
+        if !change.within {
+            focus_on(None);
+        }
+    });
     let keydown_root = root.clone();
     // From the focused tab, which may be a clicked disabled one.
     let onkeydown = use_callback(move |(at, event): (usize, Event<KeyboardData>)| {
@@ -426,8 +422,6 @@ fn TabStrip(
         if !manual {
             onselect.call(next);
         }
-        // Blitz fires no focus event for a scripted `focus()`.
-        focus_on(keys.get(next).cloned());
         let tab = id_selector(&format!("{keydown_root}-tab-{next}"));
         match root_element.query_selector(&tab) {
             Ok(tab) => {

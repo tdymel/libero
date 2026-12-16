@@ -922,7 +922,6 @@ impl Page {
     }
 
     /// Focuses the first match directly, the way `element.focus()` does, scrolling it into view.
-    /// Blitz fires no focus or blur event for it.
     pub fn focus(&mut self, selector: &str) {
         let id = self.node(selector);
         {

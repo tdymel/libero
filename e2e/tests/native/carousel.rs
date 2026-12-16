@@ -222,7 +222,7 @@ fn the_toggle_sits_at_the_inline_end() {
     );
 }
 
-/// Todo 5286: a finger's first tap pauses on Blitz too, whose focus comes after the click (2394).
+/// Todo 5286: a finger's first tap pauses on Blitz too (2394).
 #[test]
 fn a_first_tap_from_outside_the_carousel_pauses() {
     let mut page = mount(autoplaying);

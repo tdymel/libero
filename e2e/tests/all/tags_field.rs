@@ -595,8 +595,7 @@ async fn the_chip_cursor_reaches_the_tags_on<D: Driver>(d: &mut D, _route: &str)
 e2e::scenario!(
     the_chip_cursor_reaches_the_tags,
     "/tags-field/cursor",
-    the_chip_cursor_reaches_the_tags_on,
-    native: skip("3406: Blitz hands a removed chip's focus to a container div, parked with native")
+    the_chip_cursor_reaches_the_tags_on
 );
 
 const CLEARABLE: &str = "#clearable";
@@ -769,8 +768,7 @@ async fn a_pointer_removal_keeps_the_focus_on<D: Driver>(d: &mut D, _route: &str
 e2e::scenario!(
     a_pointer_removal_keeps_the_focus,
     "/tags-field/cursor",
-    a_pointer_removal_keeps_the_focus_on,
-    native: skip("3406: Blitz hands a removed chip's focus to a container div, parked with native")
+    a_pointer_removal_keeps_the_focus_on
 );
 
 /// Todo 5356: a press on a tag's x while focus is outside the field hands it to the input

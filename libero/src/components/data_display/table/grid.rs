@@ -16,11 +16,11 @@ use super::{
 };
 use crate::{
     components::common::{attr, reveal_unique},
-    hooks::{ElementHandle, listener, use_id, use_silent_focus_in, use_silent_focus_out_of},
+    hooks::{ElementHandle, listener, use_id},
     platform::{
         ElementApi, PlatformError, arrow_target, element, focus_selector, focused_tag,
         infers_grid_cells, key_taken, meta_held, mounted_by_selector, next_task, rtl_target,
-        silent_focus, typing_target, when_laid_out,
+        typing_target, when_laid_out,
     },
 };
 
@@ -37,11 +37,6 @@ const GRID_CELL_FOCUS: &str = "thead th[tabindex]:focus, thead th[tabindex] :foc
                                tbody td[tabindex] :focus, tbody th[tabindex] :focus, \
                                tbody > tr[aria-level]:focus, \
                                tbody > tr[aria-level] [data-node-toggle]:focus";
-
-/// A cell's `"{data index}.{header index}"`, a header cell's `"h{level}.{header
-/// index}"`, a tree row's `"{data index}"`, on Blitz only: its click, Tab and
-/// `focus()` fire no `focusin`, so the silent move finds the cell by it.
-const CELL_ATTR: &str = "data-cell";
 
 /// The grid's tab stop and what moves focus to it.
 #[derive(Clone, Copy)]
@@ -268,20 +263,6 @@ pub(super) fn use_grid_focus(table: ElementHandle, region: ElementHandle) -> Gri
     let rows = use_hook(|| CopyValue::new(None));
     let armed = use_hook(|| CopyValue::new(None));
     let inside = use_hook(|| CopyValue::new(false));
-    // Blitz's silent moves fire no `focusin` for `tree_listeners` to hear.
-    use_silent_focus_in(table, move || {
-        let (mut stop, mut inside) = (stop, inside);
-        inside.set(true);
-        if let Some(target) = focused_cell(&table)
-            && *stop.peek() != Some(target)
-        {
-            stop.set(Some(target));
-        }
-    });
-    use_silent_focus_out_of(table, move || {
-        let mut inside = inside;
-        inside.set(false);
-    });
     let id = use_id();
     let mut request = use_signal(|| None::<Option<Reveal>>);
     let latest = use_hook(|| Rc::new(Cell::new(0)));
@@ -398,41 +379,6 @@ fn reveal_by_scroll(region: ElementHandle, reveal: Reveal, settle: Settle, tries
     });
 }
 
-/// The body cell holding focus or a widget with it, by its [`CELL_ATTR`].
-fn focused_cell(table: &ElementHandle) -> Option<FocusTarget> {
-    let holds =
-        |element: &dyn ElementApi| element.is_focused() || element.query_selector(":focus").is_ok();
-    let row = table
-        .query_selector_all("thead > tr, tbody > tr")
-        .ok()?
-        .into_iter()
-        .find(|row| holds(row.as_ref()))?;
-    let cell = row
-        .query_selector_all(&format!("[{CELL_ATTR}]"))
-        .ok()?
-        .into_iter()
-        .find(|cell| holds(cell.as_ref()));
-    let name = match cell {
-        Some(cell) => cell.attribute(CELL_ATTR).ok()??,
-        // A tree row, or a widget in it outside a cell.
-        None => row.attribute(CELL_ATTR).ok()??,
-    };
-    let Some((row, col)) = name.split_once('.') else {
-        return Some(FocusTarget {
-            row: GridRow::Body(VisibleRow::Data(name.parse().ok()?)),
-            col: None,
-        });
-    };
-    let row = match row.strip_prefix('h') {
-        Some(level) => GridRow::Head(level.parse().ok()?),
-        None => GridRow::Body(VisibleRow::Data(row.parse().ok()?)),
-    };
-    Some(FocusTarget {
-        row,
-        col: Some(col.parse().ok()?),
-    })
-}
-
 impl GridFocus {
     /// A grid cell's attributes: one tab stop, and focus inside makes it the stop.
     /// `header` for a `th`, which reads as a column or row header.
@@ -459,15 +405,6 @@ impl GridFocus {
         ];
         if is_stop {
             attributes.push(attr("data-cell-stop", self.id.peek().clone()));
-        }
-        if silent_focus().is_some() {
-            match row {
-                GridRow::Head(level) => attributes.push(attr(CELL_ATTR, format!("h{level}.{col}"))),
-                GridRow::Body(VisibleRow::Data(index)) => {
-                    attributes.push(attr(CELL_ATTR, format!("{index}.{col}")));
-                }
-                GridRow::Body(VisibleRow::Group(_)) => {}
-            }
         }
         if !header && !infers_grid_cells() {
             attributes.push(attr("role", "gridcell"));
@@ -557,9 +494,6 @@ impl GridFocus {
         ];
         if is_stop {
             attributes.push(attr("data-cell-stop", self.id.peek().clone()));
-        }
-        if silent_focus().is_some() {
-            attributes.push(attr(CELL_ATTR, index.to_string()));
         }
         attributes
     }

@@ -116,12 +116,6 @@ pub(crate) fn fires_scroll_end() -> bool {
     !NATIVE
 }
 
-/// Whether `scroll_to` and scroll-into-view fire a `scroll` event in time. Blitz queues
-/// its own; there [`scroll`] reports them at once.
-pub(crate) fn fires_scroll_on_scroll_to() -> bool {
-    !NATIVE
-}
-
 /// Where `scrollend` does not mark the end, how long a scroll stays quiet before it
 /// counts as ended: longer than the gap between two wheel ticks.
 pub(crate) const SCROLL_QUIET: Duration = Duration::from_millis(150);

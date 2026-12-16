@@ -5,6 +5,7 @@ use blitz_dom::{
     node::{ImageData, SpecialElementData},
     ns,
 };
+use blitz_traits::events::BlitzPointerId;
 use dioxus::prelude::*;
 use dioxus_native_dom::{NodeHandle, NodeId};
 
@@ -444,10 +445,13 @@ impl ElementApi for BlitzElement {
         Err(PlatformError::Unsupported)
     }
 
-    /// Blitz has no pointer capture. `use_drag` keeps tracking outside its
-    /// element through [`follow_pointer`](super::follow_pointer) instead.
-    fn set_pointer_capture(&self, _pointer_id: i32) -> Result<(), PlatformError> {
-        Err(PlatformError::Unsupported)
+    fn set_pointer_capture(&self, pointer_id: i32) -> Result<(), PlatformError> {
+        let pointer_id = BlitzPointerId::from_i32(pointer_id).ok_or(PlatformError::NotFound)?;
+        let node_id = self.node_id;
+        self.command(move |doc| {
+            doc.set_pointer_capture(node_id, pointer_id);
+        });
+        Ok(())
     }
 
     fn query_selector(&self, selector: &str) -> Result<Box<dyn ElementApi>, PlatformError> {

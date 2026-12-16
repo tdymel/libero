@@ -1482,7 +1482,7 @@ mod tests {
                 Some(MouseButton::Primary)
             }
             fn held_buttons(&self) -> MouseButtonSet {
-                Default::default()
+                MouseButton::Primary.into()
             }
         }
         impl HasPointerData for Mouse {

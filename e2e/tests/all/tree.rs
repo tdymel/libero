@@ -158,8 +158,7 @@ async fn button_row_vanishes<D: Driver>(d: &mut D, _route: &str) -> Result<()> {
 e2e::scenario!(
     a_vanished_rows_button_hands_focus_to_the_next_row,
     "/tree/button-delete",
-    button_row_vanishes,
-    native: skip("3406: Blitz hands the vanished button's focus to a container div, parked with native")
+    button_row_vanishes
 );
 
 const STAR: keyboard::Key = keyboard::Key {
@@ -555,8 +554,7 @@ async fn outside_collapse<D: Driver>(d: &mut D, _route: &str) -> Result<()> {
 e2e::scenario!(
     a_collapse_from_outside_takes_focus_to_the_parent,
     "/tree/outside-collapse",
-    outside_collapse,
-    native: skip("3406: Blitz hands the vanished row's focus to a container div, parked with native")
+    outside_collapse
 );
 
 /// Todos 1135/1136: the guide runs under the branch's chevron on the inline-start

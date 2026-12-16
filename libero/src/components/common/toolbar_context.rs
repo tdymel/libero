@@ -183,7 +183,7 @@ pub(crate) struct ToolbarItem {
 }
 
 impl ToolbarItem {
-    /// Makes this item the tab stop, from its own click: Blitz's `focusin` comes too early.
+    /// Makes this item the tab stop, from its own click: Safari focuses no clicked button.
     pub(crate) fn take_stop(self) {
         self.scope.focused(self.id);
     }

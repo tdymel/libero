@@ -154,7 +154,7 @@ fn code_app() -> Element {
 
 const COPY: &str = "[aria-label='Copy code']";
 
-/// Blitz's Tab fires no `blur`, the button's own reset.
+/// By the Tab's `blur`.
 #[test]
 fn tab_away_from_the_copy_button_resets_it() {
     let mut page = mount(code_app);

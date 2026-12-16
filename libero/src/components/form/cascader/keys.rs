@@ -103,7 +103,7 @@ impl CascaderKeys {
             }
             // The search box is portaled after the page: Tab moves on from the trigger (todo 2289).
             Key::Named(NamedKey::Tab) => {
-                // Marked blurred: Blitz moves focus without a blur, and the close would refocus the trigger (todo 2354).
+                // Marked blurred: Blitz's blur comes after the close, which would refocus the trigger (todo 2354).
                 if self.searchable {
                     // A WebView's `focus()` lands after Tab's own move: the page tabs on for it.
                     let from = format!("[id=\"{}\"]", self.trigger_id);

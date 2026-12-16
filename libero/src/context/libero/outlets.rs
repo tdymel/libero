@@ -6,7 +6,7 @@ use super::{CssLayer, SheetRank};
 use crate::{
     css::style_text,
     platform::{self, A11yAnswers, answer_a11y_media, document, focus_selectors},
-    theme::{physical_text_align, themed_form_controls},
+    theme::themed_form_controls,
 };
 
 /// The theme's own `<style>`, its own component so a rebuilt sheet re-renders
@@ -42,9 +42,6 @@ pub(super) fn ThemeStyle(outer: Option<Signal<Rc<str>>>) -> Element {
     });
 
     // Fixed text, so only the outermost provider writes it.
-    let physical = use_hook(|| {
-        (outer.is_none() && !platform::aligns_logical_text()).then(physical_text_align)
-    });
     let form_controls = use_hook(|| {
         (outer.is_none() && !platform::colors_form_controls()).then(themed_form_controls)
     });
@@ -52,9 +49,6 @@ pub(super) fn ThemeStyle(outer: Option<Signal<Rc<str>>>) -> Element {
     rsx! {
         if let Some(css) = css {
             style { dangerous_inner_html: "{css}" }
-        }
-        if let Some(physical) = physical {
-            style { dangerous_inner_html: "{physical}" }
         }
         if let Some(form_controls) = form_controls {
             style { dangerous_inner_html: "{form_controls}" }

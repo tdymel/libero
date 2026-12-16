@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use dioxus::prelude::*;
 
 use crate::{
@@ -18,7 +16,7 @@ use crate::{
     platform::{
         ElementApi, FocusStep, arrow_target, caret_edges, focus_among, focus_entered_from,
         focus_lands_in, focus_selector, focused_attribute, is_tab, key_taken, logical_key,
-        silent_focus, typing_target,
+        typing_target,
     },
     sx::{StaticSx, sx},
     theme::{ColorCss, ColorShade, Responsive, Size, SizeCss},
@@ -171,7 +169,6 @@ pub fn Toolbar(props: ToolbarProps) -> Element {
         settle_stop(&bar, scope);
     });
     let onresize = move |_: Event<ResizeData>| settle_stop(&bar, scope);
-    crate::hooks::use_resize_fallback(bar, onresize);
 
     let mut attributes = props.attributes;
     let named = names_itself(&attributes);
@@ -309,17 +306,11 @@ pub fn Toolbar(props: ToolbarProps) -> Element {
             if !item.is_focused() {
                 continue;
             }
-            // After the focus holds, so the stop never parks on an item that refused it; Blitz
-            // fires `focusin` before the focus moves, so the stop is set here too.
-            if let Some(id) = marked_id(item.as_ref()) {
-                scope.focused(id);
-            }
             break;
         }
     };
 
     // Whichever item takes focus, by arrow, click or script, becomes the tab stop.
-    // Blitz fires `focusin` before the focus moves: there an item's own click reports it.
     let onfocusin = move |_: FocusEvent| follow_focus(&bar, scope);
     // Focus leaving for the page, not for a menu the bar opened: a later Escape stays the page's.
     let onfocusout = move |event: FocusEvent| {
@@ -338,22 +329,6 @@ pub fn Toolbar(props: ToolbarProps) -> Element {
             }
         });
     };
-    // Blitz moves focus by script or Tab with no `focusin`; fixed per build, so the hook order holds.
-    if silent_focus().is_some() {
-        use_hook(|| {
-            Rc::new(silent_focus().map(|api| {
-                api.on_move(Box::new(move |moved| {
-                    if bar
-                        .try_mounted()
-                        .is_some_and(|mounted| moved.is_in(&mounted))
-                    {
-                        follow_focus(&bar, scope);
-                    }
-                }))
-            }))
-        });
-    }
-
     let states: Input<States> = props
         .states
         .unwrap_or_default()

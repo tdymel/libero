@@ -19,9 +19,12 @@ thread_local! {
     static PRESSED_AT: Cell<Option<(f64, f64)>> = const { Cell::new(None) };
     /// Whether it was a finger's, on a box that takes no pan. See [`swiped`].
     static UNPANNED: Cell<bool> = const { Cell::new(false) };
+    /// Whether the app cancelled the press's `mousedown`: focus stays where it is.
+    static KEPT: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(super) fn pressed(event: &Event<PointerData>) {
+    KEPT.set(false);
     let point = event.page_coordinates();
     PRESSED_AT.set(Some((point.x, point.y)));
     UNPANNED.set(event.pointer_type() == "touch" && unpanned(point.x, point.y).unwrap_or(false));
@@ -109,6 +112,7 @@ pub(super) fn press_origin(doc: &BaseDocument, node_id: NodeId) -> Option<NodeId
 
 /// Keeps Blitz from focusing what a refused or [`swallow`]ed press hit: it moves focus on the press.
 pub(super) fn mouse_pressed(event: &Event<MouseData>) {
+    KEPT.set(!event.default_action_enabled());
     let refused = || {
         let anchor = anchor()?;
         let doc = anchor.free_doc()?;
@@ -196,7 +200,7 @@ pub(super) fn release(event: &Event<PointerData>) {
     BLANK_PRESS.set(false);
     // A press that cancelled its `mousedown` keeps focus where it is, as does a swallowed one
     // (a scrim's press on the web and WebView, 4907, 4915).
-    if swallowed || focus::press_kept_focus() {
+    if swallowed || KEPT.take() {
         return;
     }
     match (target, wrapper) {

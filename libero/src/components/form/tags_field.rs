@@ -229,7 +229,6 @@ pub fn TagsField(props: TagsFieldProps) -> Element {
     use_query_event(text, props.onquery);
     let focus_open = use_focus_open(
         props.open_on_focus && has_suggestions && !disabled && !readonly,
-        input_element,
         use_callback(move |()| state.open()),
         Some(handles.to_trigger()),
     );
@@ -1070,8 +1069,6 @@ fn tags_field_input<F: Fn(Vec<String>) + Clone + 'static>(
                     // Cleared by the blur, which a WebView delivers after this handler.
                     entering.set(true);
                     focus.focus(Some(held.len() - 1));
-                    // Blitz fires no blur for this move, so the list closes here too.
-                    state.close();
                 }
                 _ => {}
             }

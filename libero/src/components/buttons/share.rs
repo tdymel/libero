@@ -9,7 +9,7 @@ use crate::{
         data_display::Icon,
     },
     context::IconSlot,
-    hooks::{listener, use_id, use_localization, use_share, use_silent_focus_out},
+    hooks::{use_id, use_localization, use_share},
     platform::{ShareData, ShareFile, ShareOutcome},
     sx::ThemeAwareValue,
     theme::Responsive,
@@ -77,15 +77,9 @@ base_props! {
 pub fn Share(props: ShareProps) -> Element {
     let mut share = use_share();
     let labels = use_localization().share;
-    // Blitz's Tab fires no `blur`: the same reset, from the silent move.
-    let silent = use_silent_focus_out(move || {
-        let mut share = share;
-        share.reset();
-    });
     let label_id = use_id();
     let described = props.label.as_ref().map(|_| label_id());
-    let mut attributes = props.attributes.clone();
-    attributes.extend(silent.map(|silent| listener("onmounted", silent.mount())));
+    let attributes = props.attributes.clone();
     let pending = share.pending();
     let states: Input<States> = props
         .states

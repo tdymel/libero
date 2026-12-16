@@ -26,9 +26,8 @@ use crate::{
         typeahead_match, use_element, use_localization, use_theme, use_typeahead,
     },
     platform::{
-        ElementApi, PlatformError, blur_counts, focus_is_in, focus_selector,
-        focus_selector_without_ring, focus_tab_from, focus_without_ring, is_tab, logical_key,
-        reads_dom_synchronously,
+        ElementApi, PlatformError, focus_is_in, focus_selector, focus_selector_without_ring,
+        focus_tab_from, focus_without_ring, is_tab, logical_key, reads_dom_synchronously,
     },
     sx::{StaticSx, ThemeAwareValue, sx},
     theme::{FOCUS_RING_WIDTH, Responsive, Size, ios_text_floor_sx},
@@ -537,7 +536,6 @@ pub(crate) fn SelectCore(props: SelectCoreProps) -> Element {
     let blurred = use_refocus_on_close(opened, searchable, trigger_element, query);
     let focus_open = use_focus_open(
         props.open_on_focus && !disabled && !readonly,
-        trigger_element,
         use_callback(move |()| open.open(true)),
         Some(chip_handles.to_trigger),
     );
@@ -1155,11 +1153,8 @@ fn select_trigger(
             trigger_key(&event, &keys, &typed)
         })
         // While searchable, focus moves to the search box, whose blur closes instead; unless a touch held it here.
-        .event("onblur", move |event: FocusEvent| {
+        .event("onblur", move |_: FocusEvent| {
             focus_open.blur();
-            if !blur_counts(&event) {
-                return;
-            }
             match open.hold {
                 None => state.close(),
                 Some(hold) if hold.closes_on_blur() => {
@@ -1199,8 +1194,6 @@ fn trigger_key(event: &KeyboardEvent, keys: &TriggerKeys, typed: &SelectTypeahea
         Key::Named(NamedKey::ArrowLeft) if chip_count > 0 => {
             event.prevent_default();
             chips.focus(Some(chip_count - 1));
-            // Blitz fires no blur for this move, so the list closes here too (as TagsField, 5285).
-            state.close();
         }
         // Like a chip and `TagsField`, a chorded Backspace or Delete keeps the selection.
         Key::Named(NamedKey::Backspace) | Key::Named(NamedKey::Delete)
@@ -1509,7 +1502,7 @@ fn select_search_box(
                         let _ = trigger.focus();
                     }
                 }
-                // Blitz moves focus without a blur, and the close would refocus the trigger (todo 2354).
+                // Blitz's blur comes after the close, which would refocus the trigger (todo 2354).
                 blurred.set(true);
             }
         })
@@ -1524,11 +1517,9 @@ fn select_search_box(
         })
         .event("onfocus", move |_: FocusEvent| hold.search_focus())
         // Closes while searchable; the rows cancel `mousedown`, so a click inside never blurs.
-        .event("onblur", move |event: FocusEvent| {
-            if blur_counts(&event) {
-                blurred.set(true);
-                state.close();
-            }
+        .event("onblur", move |_: FocusEvent| {
+            blurred.set(true);
+            state.close();
         })
         .render(HtmlTag::Input, attributes, ())
 }

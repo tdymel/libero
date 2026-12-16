@@ -13,7 +13,7 @@ use crate::{
         },
         layout::use_box,
     },
-    hooks::{use_element, use_form_owner, use_silent_focus_out_of},
+    hooks::{use_element, use_form_owner},
     platform::{self, lifts_legends},
     sx::{StaticSx, sx},
     theme::{FIELD_CAPTION_FONT_SIZE, FIELD_LABEL_FONT_SIZE, FIELDSET_GAP, FieldsetDefaults, Size},
@@ -285,9 +285,6 @@ pub fn Fieldset<V: FormValue>(props: FieldsetProps<V>) -> Element {
     // (5323). A reset that click ran is a form nobody left yet.
     platform::watch_presses();
     let leave = move || {
-        if scope.reset_this_input() {
-            return;
-        }
         let at = scope.generation();
         platform::after_press(move || {
             let mut left_at = left_at;
@@ -296,7 +293,6 @@ pub fn Fieldset<V: FormValue>(props: FieldsetProps<V>) -> Element {
             }
         });
     };
-    use_silent_focus_out_of(element, leave);
     let revealed = !props.validate.is_empty() && (scope.submitted() || left);
     let unnamed = match revealed {
         true => scope.unnamed_issue(key),

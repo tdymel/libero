@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use dioxus::{dioxus_vdom::AttributeValue, prelude::*};
 
 use super::{
@@ -16,13 +14,12 @@ use crate::{
         },
         layout::use_box,
     },
-    hooks::{ElementHandle, use_content_changes, use_element, use_resize_fallback, use_theme},
+    hooks::{ElementHandle, use_content_changes, use_element, use_theme},
     platform::{
         Dimensions, ElementApi, PlatformError, Read, SCROLL_QUIET, ScrollSubscription,
         TimerSubscription, alias_rtl_tag, clips_z_indexed, draws_own_scrollbars, fires_scroll_end,
-        fires_scroll_on_scroll_to, has_match_by_tag, on_element_scroll, reserves_rows_in_tables,
-        scroll, scroll_range, scrolls_on_keys, timer, when_free, when_laid_out,
-        when_laid_out_retry,
+        has_match_by_tag, on_element_scroll, reserves_rows_in_tables, scroll_range,
+        scrolls_on_keys, timer, when_laid_out, when_laid_out_retry,
     },
     sx::{StaticSx, Sx, ThemeAwareValue, sx},
     theme::{
@@ -405,56 +402,6 @@ fn measure_area(root: ElementHandle, mut geometry: Signal<Option<ScrollGeometry>
     });
 }
 
-/// A scroll moves only the offset: read it once the document is free, not a
-/// layout later, so a `Virtualize` follows in the same poll (todo 1873).
-fn measure_offset(root: ElementHandle, mut geometry: Signal<Option<ScrollGeometry>>) {
-    when_free(move || {
-        let offset = root.scroll_offset();
-        spawn(async move {
-            let (Ok((_, top)), Some(known)) = (offset.await, *geometry.peek()) else {
-                return;
-            };
-            if known.offset != top {
-                geometry.set(Some(known.scrolled(top, known.viewport)));
-            }
-        });
-    });
-}
-
-/// Blitz keeps an offset past a range that shrank, over a blank viewport (5306).
-fn clamp_to_range(root: ElementHandle) {
-    when_laid_out(move || {
-        // The client box: an offset moves over the padding box, a border stays out of it (5325).
-        let (size, view, offset) = (root.scroll_size(), root.client_size(), root.scroll_offset());
-        spawn(async move {
-            let (Ok(size), Ok(view), Ok((x, y))) = (size.await, view.await, offset.await) else {
-                return;
-            };
-            let max_x = (size.width - view.width).max(0.0);
-            let max_y = (size.height - view.height).max(0.0);
-            if x > max_x || y > max_y {
-                let _ = root.scroll_to(x.min(max_x), y.min(max_y));
-            }
-        });
-    });
-}
-
-/// Reads the area's position once laid out, for `check` (`x`, `y`, `max_x`, `max_y`).
-fn measure_edges(root: ElementHandle, check: impl Fn(f64, f64, f64, f64) + 'static) {
-    when_laid_out(move || {
-        // The client box, as in `clamp_to_range`: a border counts in no end (5352).
-        let (size, view, offset) = (root.scroll_size(), root.client_size(), root.scroll_offset());
-        spawn(async move {
-            let (Ok(size), Ok(view), Ok((x, y))) = (size.await, view.await, offset.await) else {
-                return;
-            };
-            let max_x = (size.width - view.width).max(0.0);
-            let max_y = (size.height - view.height).max(0.0);
-            check(inline_x(x), y, max_x, max_y);
-        });
-    });
-}
-
 /// Whether the area has to be a tab stop itself: it overflows on an axis it
 /// scrolls, and nothing inside can take focus and scroll it instead.
 fn needs_tab_stop(axis: ScrollAxis, view: Dimensions, content: Dimensions, inner: bool) -> bool {
@@ -642,9 +589,6 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
         if now.0.is_some() && !redraw_only {
             check_stop();
             measure_bars_now(own_bars);
-            if !draws_own_scrollbars() {
-                clamp_to_range(root);
-            }
         }
     }));
     let tab_stop = props.focusable || (automatic && auto_stop());
@@ -686,30 +630,6 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
             measure_area(root, geometry, UNLAID_TRIES);
         }
     };
-    let watches_edges = [
-        props.ontopreached,
-        props.onbottomreached,
-        props.onleftreached,
-        props.onrightreached,
-    ]
-    .iter()
-    .any(Option::is_some);
-    // Read by the platform scroll report, outside any render.
-    let mut reports_edges = use_hook(|| CopyValue::new(false));
-    reports_edges.set(watches_edges);
-    // Blitz queues the `scroll` of a `scroll_to` or scroll-into-view: its
-    // platform scroll report comes at once.
-    let platform_scrolls = use_signal(|| 0u64);
-    use_hook(|| {
-        let api = scroll().filter(|_| !fires_scroll_on_scroll_to());
-        Rc::new(api.map(|api| {
-            api.on_scroll(Box::new(move || {
-                if *virtualized.peek() || *reports_edges.peek() {
-                    crate::utils::bump(platform_scrolls);
-                }
-            }))
-        }))
-    });
     let onscroll = props.onscroll;
     let onscroll_prop = onscroll.is_some();
     let scrolled = move |event: ScrollPositionEvent| {
@@ -727,8 +647,7 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
     let onleftreached = props.onleftreached;
     let onrightreached = props.onrightreached;
 
-    // One check, and `edges` its one latch, for `scroll` events and the platform
-    // report alike: whichever comes second finds no new edge. `x` from the inline start.
+    // `x` from the inline start.
     let check_edges = move |x: f64, y: f64, max_x: f64, max_y: f64| {
         let mut edges = edges;
         let new_edges = EdgeState::at(x, y, max_x, max_y);
@@ -758,19 +677,9 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
 
     // Re-runs once the root is mounted, and once a `Virtualize` asks: only then
     // do scroll and resize events keep the geometry current.
-    let mut seen_reports = use_hook(|| CopyValue::new(0u64));
     use_effect(move || {
-        let reports = platform_scrolls();
-        let scrolled = reports != *seen_reports.peek();
-        seen_reports.set(reports);
         if virtualized() {
-            match scrolled && geometry.peek().is_some() && root.is_mounted() {
-                true => measure_offset(root, geometry),
-                false => measure(),
-            }
-        }
-        if reports > 0 && *reports_edges.peek() && root.is_mounted() {
-            measure_edges(root, check_edges);
+            measure();
         }
     });
 
@@ -950,7 +859,6 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
             onresize.call(event);
         }
     };
-    use_resize_fallback(root, resized);
 
     use_box()
         .framework_sx(

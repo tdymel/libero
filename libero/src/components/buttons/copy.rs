@@ -8,7 +8,7 @@ use crate::{
         common::{Glyph, Input, Variant, base_props},
     },
     context::IconSlot,
-    hooks::{listener, use_clipboard, use_id, use_localization, use_silent_focus_out, use_timeout},
+    hooks::{use_clipboard, use_id, use_localization, use_timeout},
     sx::ThemeAwareValue,
     theme::Responsive,
 };
@@ -59,11 +59,6 @@ base_props! {
 pub fn Copy(props: CopyProps) -> Element {
     let mut clipboard = use_clipboard();
     let labels = use_localization().copy;
-    // Blitz's Tab fires no `blur`: the same reset, from the silent move.
-    let silent = use_silent_focus_out(move || {
-        let mut clipboard = clipboard;
-        clipboard.reset();
-    });
     let reset = use_timeout(
         move || {
             let mut clipboard = clipboard;
@@ -75,9 +70,7 @@ pub fn Copy(props: CopyProps) -> Element {
     let value = props.value.clone();
     let label_id = use_id();
     let described = props.label.as_ref().map(|_| label_id());
-    // Only where focus moves silently: on a WebView each `onmounted` is a blocking round trip (todo 2749).
-    let mut attributes = props.attributes.clone();
-    attributes.extend(silent.map(|silent| listener("onmounted", silent.mount())));
+    let attributes = props.attributes.clone();
 
     // One item for a `ButtonGroup`: its trailing status span would be the group's last child.
     rsx! {

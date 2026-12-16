@@ -13,8 +13,7 @@ use dioxus::prelude::{
 
 use super::{
     A11yMediaApi, ColorSchemeApi, ContentSubscription, Dimensions, DocumentApi, ElementApi,
-    KeyboardApi, MediaQueryApi, PressApi, Read, ScrollApi, ScrollSubscription, SilentFocusApi,
-    TimerApi,
+    KeyboardApi, MediaQueryApi, PressApi, Read, ScrollApi, ScrollSubscription, TimerApi,
 };
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
@@ -583,24 +582,12 @@ pub(crate) const STICKS_TABLE_HEADS: bool =
 pub(crate) const MOVES_TABLE_ROWS: bool =
     !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
 
-/// Blitz fires no `resize` on a cell; see [`fires_cell_resize`](crate::platform::fires_cell_resize).
-pub(crate) const FIRES_CELL_RESIZE: bool =
-    !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
-
-/// Blitz hit-tests an inline root's absolute children off by its padding; see [`hits_absolute_in_text`](crate::platform::hits_absolute_in_text).
-pub(crate) const HITS_ABSOLUTE_IN_TEXT: bool =
-    !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
-
 /// Blitz's AX tree reads every `<td>` as a cell; see [`infers_grid_cells`](crate::platform::infers_grid_cells).
 pub(crate) const INFERS_GRID_CELLS: bool =
     !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
 
 /// No Blitz backend draws a `backdrop-filter`; see [`draws_backdrop_filter`](crate::platform::draws_backdrop_filter).
 pub(crate) const DRAWS_BACKDROP_FILTER: bool =
-    !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
-
-/// Blitz clips `background-clip: text` to the box; see [`clips_background_to_text`](crate::platform::clips_background_to_text).
-pub(crate) const CLIPS_BACKGROUND_TO_TEXT: bool =
     !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
 
 /// Blitz draws every SVG `<img>` `contain`; see [`fits_svg_images`](crate::platform::fits_svg_images).
@@ -625,14 +612,6 @@ pub(crate) fn placeholder_drawn() {
     #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
     blitz::placeholder_drawn();
 }
-
-/// Blitz paints only a text run's innermost element's background; see [`paints_outer_inline_backgrounds`](crate::platform::paints_outer_inline_backgrounds).
-pub(crate) const PAINTS_OUTER_INLINE_BACKGROUNDS: bool =
-    !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
-
-/// Blitz aligns `start` left under `rtl`; see [`aligns_logical_text`](crate::platform::aligns_logical_text).
-pub(crate) const ALIGNS_LOGICAL_TEXT: bool =
-    !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
 
 /// Blitz lays a legend out as a flex item; see [`lifts_legends`](crate::platform::lifts_legends).
 pub(crate) const LIFTS_LEGENDS: bool = !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
@@ -830,37 +809,11 @@ pub(crate) fn claim_escape(open: bool) {
     let _ = open;
 }
 
-/// Only Blitz moves focus without a focus event - see
-/// [`silent_focus`](crate::platform::silent_focus).
-pub(crate) fn silent_focus() -> Option<&'static dyn SilentFocusApi> {
-    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    return blitz::silent_focus();
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
-    return None;
-}
-
 /// Only a WebView - see [`press`](fn@crate::platform::press).
 pub(crate) fn press() -> Option<&'static dyn PressApi> {
     #[cfg(all(not(target_arch = "wasm32"), not(feature = "native")))]
     return webview::press();
     #[cfg(any(target_arch = "wasm32", feature = "native"))]
-    return None;
-}
-
-/// Only Blitz blurs for a press that cancelled its `mousedown` - see
-/// [`blur_counts`](crate::platform::blur_counts).
-pub(crate) fn press_kept_focus() -> bool {
-    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    return blitz::press_kept_focus();
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
-    return false;
-}
-
-/// Only Blitz moves focus after a press's click - see [`input_serial`](crate::platform::input_serial).
-pub(crate) fn input_serial() -> Option<u64> {
-    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    return Some(blitz::input_serial());
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
     return None;
 }
 
@@ -1198,24 +1151,12 @@ pub(crate) fn fit_pasted(value: String) -> String {
     blitz::fit_pasted(value)
 }
 
-/// Blitz, which has no pointer capture, and a WebView, whose handles reach no
-/// element - see [`follow_pointer`](crate::platform::follow_pointer).
-pub(crate) fn follow_pointer(
-    event: &Event<PointerData>,
-    capture: &Rc<MountedData>,
-    onmove: Callback<Event<PointerData>>,
-    onup: Callback<Event<PointerData>>,
-    oncancel: Callback<Event<PointerData>>,
-) {
-    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    blitz::follow_pointer(event, capture, onmove, onup, oncancel);
+/// Only a WebView, whose handles reach no element - see [`follow_pointer`](crate::platform::follow_pointer).
+pub(crate) fn follow_pointer(event: &Event<PointerData>) {
     #[cfg(all(not(target_arch = "wasm32"), not(feature = "native")))]
-    {
-        let _ = (capture, onmove, onup, oncancel);
-        webview::follow_pointer(event);
-    }
-    #[cfg(target_arch = "wasm32")]
-    let _ = (event, capture, onmove, onup, oncancel);
+    webview::follow_pointer(event);
+    #[cfg(any(target_arch = "wasm32", feature = "native"))]
+    let _ = event;
 }
 
 /// Only a WebView watches the page for it - see
@@ -1314,12 +1255,6 @@ pub(crate) fn focus_pressed(event: &Event<PointerData>, within: &Rc<MountedData>
     blitz::focus_pressed(event, within);
     #[cfg(target_arch = "wasm32")]
     web::focus_pressed(event, within);
-}
-
-/// Only Blitz moves focus from the click - see [`click_stopped`](crate::platform::click_stopped).
-pub(crate) fn click_stopped() {
-    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    blitz::click_stopped();
 }
 
 /// Only the web has `:focus-visible` - see [`focus_ring_shown`](crate::platform::focus_ring_shown).

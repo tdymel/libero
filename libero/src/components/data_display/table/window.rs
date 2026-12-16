@@ -13,8 +13,8 @@ use crate::{
         common::{COARSE_POINTER, attr},
         layout::{RowsInTable, Virtualize},
     },
-    hooks::{ElementHandle, listener, use_silent_focus_in, use_silent_focus_out_of},
-    platform::{ElementApi, next_task},
+    hooks::listener,
+    platform::next_task,
     sx::{Sx, sx},
     theme::{CssVar, NamedColorCss},
 };
@@ -71,46 +71,20 @@ pub(super) struct RowFocus {
     /// From a reorder to the next row `focusin`: the move blurs the row and its refocus is
     /// still to come, so a `focusout` in between must not drop the row (todo 3447).
     pub reordering: CopyValue<bool>,
-    /// The header rows and the shown rows, as last rendered.
-    shown: CopyValue<(usize, Rc<[VisibleRow]>)>,
 }
 
-/// `table` is the table's handle: on Blitz its Tab and `focus()` fire no `focusin`.
-pub(super) fn use_row_focus(table: ElementHandle) -> RowFocus {
+pub(super) fn use_row_focus() -> RowFocus {
     let focused = use_signal(|| None::<VisibleRow>);
-    let shown = use_hook(|| CopyValue::new((0, Rc::<[VisibleRow]>::from([]))));
     let moves = use_hook(|| CopyValue::new(0u64));
     let reordering = use_hook(|| CopyValue::new(false));
-    let follow = move |at: Option<VisibleRow>| {
-        let mut focused = focused;
-        if *focused.peek() != at {
-            focused.set(at);
-        }
-    };
-    use_silent_focus_in(table, move || {
-        let mut reordering = reordering;
-        reordering.set(false);
-        follow(focused_row(&table, &shown.peek()))
-    });
-    use_silent_focus_out_of(table, move || {
-        if !*reordering.peek() {
-            follow(None)
-        }
-    });
     RowFocus {
         focused,
         moves,
         reordering,
-        shown,
     }
 }
 
 impl RowFocus {
-    /// Remembers the window's rows, so a silent move maps back to its row.
-    pub fn show(mut self, head_rows: usize, order: Rc<[VisibleRow]>) {
-        self.shown.set((head_rows, order));
-    }
-
     /// Follows the focused row through a move of `data`, before the scroll brings the
     /// window to its slot: kept by its old index, it unmounted and lost the focus (todo 2233).
     pub fn follow(mut self, step: SortableMove) {
@@ -133,20 +107,6 @@ fn moved_index(at: usize, SortableMove { from, to }: SortableMove) -> usize {
         _ if to <= at && at < from => at + 1,
         _ => at,
     }
-}
-
-/// The body row holding focus, by its `aria-rowindex`.
-fn focused_row(
-    table: &ElementHandle,
-    (head_rows, order): &(usize, Rc<[VisibleRow]>),
-) -> Option<VisibleRow> {
-    let row = table
-        .query_selector_all("tbody > tr")
-        .ok()?
-        .into_iter()
-        .find(|row| row.is_focused() || row.query_selector(":focus").is_ok())?;
-    let index: usize = row.attribute("aria-rowindex").ok()??.parse().ok()?;
-    order.get(index.checked_sub(head_rows + 1)?).copied()
 }
 
 /// The rows the DOM leaves out still count: the header rows plus every body row,
@@ -307,13 +267,6 @@ pub(super) fn render_window(
                     reordering.set(false);
                     *moves.write() += 1;
                     if *focused.peek() != Some(index) {
-                        focused.set(Some(index));
-                    }
-                }));
-                // A key proves the focus where Blitz fired no `focusin` (todo 2252). Only when unset:
-                // a drop's key bubbles here after `RowFocus::follow` moved the index.
-                attributes.push(listener("onkeydown", move |_: Event<KeyboardData>| {
-                    if focused.peek().is_none() {
                         focused.set(Some(index));
                     }
                 }));

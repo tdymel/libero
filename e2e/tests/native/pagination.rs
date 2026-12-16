@@ -1,4 +1,4 @@
-//! `Pagination`'s focus debt under Blitz's silent Tab (1639). The browser's
+//! `Pagination`'s focus debt as a Tab leaves it on Blitz (1639). The browser's
 //! twin is `all/pagination.rs`'s `a_rejected_press_owes_no_focus_once_focus_leaves`.
 
 use dioxus::prelude::*;

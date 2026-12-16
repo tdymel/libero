@@ -127,8 +127,7 @@ fn an_edge_items_focus_ring_is_not_clipped() {
     });
 }
 
-/// Todo 734: Blitz scrolled nothing on Tab and fired no `focusin`, so a tabbed
-/// item stayed out of the strip or under the forward control.
+/// Todo 734: a tabbed item scrolls into the strip, clear of the forward control.
 async fn tab_clears_the_control<D: Driver>(d: &mut D, _route: &str) -> Result<()> {
     d.focus("#before").await?;
     for _ in 0..10 {

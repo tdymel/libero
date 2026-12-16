@@ -257,7 +257,7 @@ pub(crate) struct DismissOptions {
     /// Escape closes the box, if it is the top layer.
     pub escape: bool,
     /// Focus leaving the box closes it. Inert on the mounted floor, which cannot
-    /// tell focus is outside (todo 46); Blitz's Tab goes via [`use_focus_within`].
+    /// tell focus is outside (todo 46).
     pub outside: bool,
     /// A deliberate close hands focus back to whatever opened the box.
     pub return_focus: bool,
@@ -328,7 +328,7 @@ pub(crate) struct DismissHandle {
     inside_next: Signal<u64>,
     onfocusmoved: Option<Callback<()>>,
     focus: FocusWithin,
-    /// Bumped when a silent focus move, or a press, left the box.
+    /// Bumped when a press left the box.
     left_tick: Signal<u64>,
     marker: PressMarker,
     popups: OpenPopups,
@@ -426,14 +426,9 @@ impl DismissHandle {
 
     /// Focus left an element counted inside: closes if it left them all.
     fn focus_changed(&self, change: FocusChange) {
-        match change.in_group {
-            _ if change.within => {}
-            Some(true) => {}
-            Some(false) if self.focus_in_owned_popup() => {}
-            // Landed already, heard at `Outlet`'s flush: recorded for the
-            // effect in `use_dismiss`, as Escape is.
-            Some(false) => bump(self.left_tick),
-            None => {
+        match change.within {
+            true => {}
+            false => {
                 // The web lands focus after `focusout`: ask a task later. Blitz
                 // moves focus first and cannot answer from a task: ask here.
                 let early = self.focus_inside();
@@ -580,7 +575,7 @@ pub(crate) fn use_dismiss(
     let inside = use_signal(Vec::<Inside>::new);
     let inside_next = use_signal(|| 0u64);
     let global = use_global_escape();
-    let focus = use_focus_within(Vec::new, |_| {});
+    let focus = use_focus_within(|_| {});
     let left_tick = use_signal(|| 0u64);
     let mut left_seen = use_hook(|| CopyValue::new(0u64));
     let mut live = use_hook(|| CopyValue::new(false));
@@ -627,17 +622,7 @@ pub(crate) fn use_dismiss(
     // Empty while closed, so a move then reports nothing.
     let watched = open && options.outside;
     use_press_outside(watched && options.press, handle);
-    focus.watch(
-        move || match watched {
-            true => [anchor, floating]
-                .into_iter()
-                .chain(inside.peek().iter().map(|(_, element, _)| *element))
-                .map(|element| element.mounted())
-                .collect(),
-            false => Vec::new(),
-        },
-        move |change| handle.focus_changed(change),
-    );
+    focus.watch(move |change| handle.focus_changed(change));
     use_effect(move || {
         let tick = left_tick();
         if tick == *left_seen.peek() {

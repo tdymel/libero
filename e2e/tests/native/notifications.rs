@@ -127,8 +127,7 @@ fn a_click_on_its_close_button_closes_it() {
     assert!(!page.exists(ITEM), "{}", page.tree());
 }
 
-/// Blitz's Tab fires no `focusin`; the silent-focus check reports it (N6). A harness `focus`
-/// reaches neither, so the test tabs in; the way back out is the last trigger passed.
+/// Tabs in: the way back out is the last trigger passed (N6).
 #[test]
 fn closing_a_focused_one_hands_focus_on_and_back_out() {
     let mut page = mount(app);
@@ -205,8 +204,7 @@ fn one_shown_from_the_keyboard_closes_itself() {
     );
 }
 
-/// Tab fires no `focusin`/`focusout` natively: the silent focus move pauses
-/// and resumes it (todo 471).
+/// A Tab in pauses it, a Tab out resumes it (todo 471).
 #[test]
 fn tabbing_into_one_pauses_it_until_focus_leaves() {
     let mut page = mount(app);

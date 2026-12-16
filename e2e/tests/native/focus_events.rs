@@ -1,5 +1,4 @@
-//! Focus moves Blitz makes without a focus event (Tab, libero's `focus()`),
-//! served to the hooks that need them by `platform::silent_focus` (todo 468 N6).
+//! Focus moves Blitz makes itself (Tab, libero's `focus()`), as the hooks hear them (todo 468 N6).
 
 use dioxus::prelude::*;
 use e2e::native::{Key, Page, mount};

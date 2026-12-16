@@ -1,5 +1,4 @@
-//! `Scroller` natively (todo 659): Blitz sends no `resize` and no `scroll` to
-//! the strip, so its edges come from a laid-out measure and `ScrollApi`.
+//! `Scroller` natively (todo 659): its edges from Blitz's own `resize` and `scroll`.
 
 use dioxus::prelude::*;
 use e2e::native::{Page, mount};
@@ -60,7 +59,6 @@ fn a_step_enables_the_back_control() {
 
 /// Under RTL the strip starts at its right edge (todo 115).
 #[test]
-#[ignore = "todo 707: Blitz scroll offsets ignore RTL"]
 fn under_rtl_a_step_enables_the_back_control() {
     let mut page = mount(|| rsx! { div { dir: "rtl", {strip()} } });
     assert_eq!(
@@ -111,8 +109,7 @@ fn growing() -> Element {
     }
 }
 
-/// Blitz sends no `resize`: the edges follow content the caller renders into
-/// the strip (todo 677).
+/// The edges follow content the caller renders into the strip (todo 677).
 #[test]
 fn a_strip_that_grows_offers_its_forward_control() {
     let mut page = mount(growing);

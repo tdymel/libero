@@ -11,7 +11,6 @@ use crate::{
     },
     context::IconSlot,
     hooks::ElementHandle,
-    platform::blur_counts,
     sx::{StaticSx, sx},
 };
 
@@ -190,18 +189,13 @@ pub(super) fn cascader_trigger(
             }
         })
         // While searchable, focus moves to the search box, whose blur closes instead; unless a touch held it here.
-        .event("onblur", move |event: FocusEvent| {
-            if !blur_counts(&event) {
-                return;
+        .event("onblur", move |_: FocusEvent| match hold {
+            None => state.close(),
+            Some(hold) if hold.closes_on_blur() => {
+                blurred.set(true);
+                state.close();
             }
-            match hold {
-                None => state.close(),
-                Some(hold) if hold.closes_on_blur() => {
-                    blurred.set(true);
-                    state.close();
-                }
-                Some(_) => {}
-            }
+            Some(_) => {}
         })
         // Not on a frame wrapper: it would take the x's Enter and Space.
         .event("onkeydown", move |event: KeyboardEvent| {

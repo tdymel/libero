@@ -1476,10 +1476,9 @@ fn SliderBody(live: Signal<Live>, core: SliderCoreProps) -> Element {
     });
     let onpointerleave = move |_: Event<PointerData>| hover.leave();
     let onresize = move |_: Event<ResizeData>| hover.resize();
-    // The captions' re-thin on a track resize; Blitz measures it itself.
+    // The captions' re-thin on a track resize.
     let mut track_resized = use_signal(|| 0_u64);
     let ontrackresize = move |_: Event<ResizeData>| track_resized += 1;
-    crate::hooks::use_resize_fallback(elements.track, ontrackresize);
 
     // One handler for both thumbs: the focused thumb is the one the keys
     // move, so the index comes from whichever element fired.

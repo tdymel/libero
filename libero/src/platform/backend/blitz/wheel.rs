@@ -149,6 +149,11 @@ pub(super) fn can_scroll(doc: &BaseDocument, id: NodeId, dx: f64, dy: f64) -> bo
     let moves = |delta: f64, offset: f64, max: f32| {
         (delta > 0.0 && offset < f64::from(max)) || (delta < 0.0 && offset > 0.0)
     };
-    (user("overflow-x") && moves(dx, offset.x, layout.scroll_width()))
+    // Under RTL the offset runs from 0 down to the left end.
+    let start = match resolved_style_value(doc, id, "direction") == "rtl" {
+        true => f64::from(layout.scroll_width()),
+        false => 0.0,
+    };
+    (user("overflow-x") && moves(dx, offset.x + start, layout.scroll_width()))
         || (user("overflow-y") && moves(dy, offset.y, layout.scroll_height()))
 }

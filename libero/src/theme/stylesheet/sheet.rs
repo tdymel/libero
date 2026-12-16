@@ -286,25 +286,6 @@ fn global_reset_scopes(theme: &Theme, color_scheme: &str) -> Vec<CssScope> {
     ]
 }
 
-/// A physical `text-align` per `dir`, in the base layer, for a renderer that
-/// aligns the initial `start` left under `rtl` (Blitz).
-pub(crate) fn physical_text_align() -> String {
-    let scopes = [("rtl", "right"), ("ltr", "left")]
-        .into_iter()
-        .map(|(dir, side)| {
-            CssScope::new(
-                format!(":where([dir={dir}])"),
-                vec![CssDeclaration::new("text-align", side)],
-            )
-        })
-        .collect();
-    format!(
-        "@layer {}{{{}}}",
-        CssLayer::Base.css_name(),
-        Stylesheet::new(scopes).as_str()
-    )
-}
-
 /// A field's paper and border for raw form controls, in the base layer, for a
 /// renderer that paints them white whatever `color-scheme` says (Blitz).
 pub(crate) fn themed_form_controls() -> String {

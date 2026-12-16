@@ -5,8 +5,8 @@ use crate::{
     components::{
         accessibility::VisuallyHidden,
         common::{
-            ABSENT, HtmlTag, Input, LogicalTextAlign, Part, Rail, RailInset, ResponsiveScale,
-            States, Variables, base_props, input_from_str, parts_enum, variables, with_own,
+            ABSENT, HtmlTag, Input, Part, Rail, RailInset, ResponsiveScale, States, Variables,
+            base_props, input_from_str, parts_enum, variables, with_own,
         },
         data_display::responsive_props::and_sx,
         layout::use_box,
@@ -98,7 +98,7 @@ static TIMELINE_ITEM_SX: StaticSx = StaticSx::new(|| {
         .when(
             TimelineAlign::End.state_name(),
             sx().padding_right(inset.clone())
-                .text_align_end()
+                .text_align("end")
                 .and(rail.connector_sx(RailInset::End))
                 .rtl(rail_on(RailInset::Start, &inset)),
         );
@@ -120,14 +120,14 @@ static TIMELINE_ITEM_SX: StaticSx = StaticSx::new(|| {
             ITEM_BODY,
             sx().with("grid-column", "1")
                 .with("padding-inline-end", half.clone())
-                .text_align_end(),
+                .text_align("end"),
         )
         .selector(
             ITEM_OPPOSITE,
             sx().with("grid-column", "2")
                 .with("padding-inline-start", half.clone())
                 .with("padding-inline-end", "0")
-                .text_align_start(),
+                .text_align("start"),
         );
     // Below `sm` the rail runs down the start edge and the opposite takes only its
     // content's width, so a short time does not claim half a phone.
@@ -154,14 +154,14 @@ static TIMELINE_ITEM_SX: StaticSx = StaticSx::new(|| {
             sx().with("grid-column", "2")
                 .with("padding-inline-start", half.clone())
                 .with("padding-inline-end", "0")
-                .text_align_start(),
+                .text_align("start"),
         )
         .selector(
             ITEM_OPPOSITE,
             sx().with("grid-column", "1")
                 .with("padding-inline-end", half)
                 .with("padding-inline-start", "0")
-                .text_align_end(),
+                .text_align("end"),
         );
     let one_sided = one_sided.when("opposite", opposed).when(
         "opposite && content-end",
@@ -177,7 +177,7 @@ static TIMELINE_ITEM_SX: StaticSx = StaticSx::new(|| {
                 "&:nth-of-type(even)",
                 sx().padding_left("0")
                     .padding_right(centred.clone())
-                    .text_align_end(),
+                    .text_align("end"),
             )
             // Mirrored: the first event's content sits left of the rail.
             .rtl(

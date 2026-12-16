@@ -217,14 +217,11 @@ pub(crate) fn FloatingWindow(props: FloatingWindowProps) -> Element {
     let id = use_hook(unique_id);
     use_effect(move || host.raise(id));
     use_drop(move || host.remove(id));
-    let focus = use_focus_within(
-        move || vec![root.mounted()],
-        move |change| {
-            if change.within {
-                host.raise(id);
-            }
-        },
-    );
+    let focus = use_focus_within(move |change| {
+        if change.within {
+            host.raise(id);
+        }
+    });
     use_page_switch(root, host, id, props.opener);
     let z_index = match z_index {
         Input::None => Input::from(host.z_index(id).to_string()),
@@ -272,7 +269,6 @@ pub(crate) fn FloatingWindow(props: FloatingWindowProps) -> Element {
         }
         read_bounds(root, bounds);
     };
-    crate::hooks::use_resize_fallback(root, resized);
 
     let window = use_box()
         .framework_sx(&WINDOW_SX)

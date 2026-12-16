@@ -9,17 +9,14 @@ use std::{
     time::{Duration, Instant},
 };
 
-use blitz_dom::{
-    BaseDocument, DocGuard, DocGuardMut, Document, EventDriver, EventHandler, Node, QualName,
-    local_name, ns,
-};
-use blitz_traits::events::{DomEvent, DomEventData, EventDispatchSource, EventState};
+use blitz_dom::{BaseDocument, Node, QualName, local_name, ns};
+use blitz_traits::events::{DomEvent, DomEventData, EventDispatchSource};
 use dioxus::{
     core::{ElementId, Runtime},
     html::PlatformEventData,
     prelude::*,
 };
-use dioxus_native_dom::{NodeHandle, NodeId, synthetic_click_event};
+use dioxus_native_dom::{NodeHandle, NodeId};
 
 use super::FreeDoc;
 use super::{anchor, defer, focus, later, run_or_defer};
@@ -35,62 +32,40 @@ thread_local! {
         const { Cell::new([(WITHIN, Vec::new()), (VISIBLE, Vec::new())]) };
     /// The last press, where and when, and Blitz's click count for it.
     static PRESSES: Cell<Option<(Instant, f64, f64, u32)>> = const { Cell::new(None) };
-    /// Whether [`takes_over`] fired the last press's `dblclick`.
+    /// Whether [`clicked`] fired the last press's `dblclick`.
     static DOUBLED: Cell<bool> = const { Cell::new(false) };
-    /// Whether the last press's `pointerdown` was cancelled. See [`press_cancelled`].
-    static CANCELLED: Cell<bool> = const { Cell::new(false) };
+    /// The target of a click [`click`] queued, until it has bubbled.
+    static QUEUED: Cell<Option<NodeId>> = const { Cell::new(None) };
     /// The last press's data, counted once however many wrappers it bubbles through.
     static PRESS_DATA: RefCell<Option<Weak<PlatformEventData>>> = const { RefCell::new(None) };
 }
 
-/// Clicks `node_id` at the end of this poll through Blitz's event driver:
-/// handlers, then the default action. A disabled element takes none.
+/// Queues a click on `node_id` at the end of this poll: handlers, then the default action. A
+/// disabled element takes none.
 pub(super) fn click(anchor: &NodeHandle, node_id: NodeId) {
-    let anchor = anchor.clone();
-    later(move || {
-        let Some(runtime) = Runtime::try_current() else {
+    defer(anchor, move |doc| {
+        let Some(node) = doc
+            .get_node(node_id)
+            .filter(|node| node.flags.is_in_document())
+        else {
             return;
         };
-        let (data, now) = {
-            let doc = anchor.doc();
-            let Some(node) = doc
-                .get_node(node_id)
-                .filter(|node| node.flags.is_in_document())
-            else {
-                return;
-            };
-            if node
-                .element_data()
-                .is_some_and(|element| element.attr(local_name!("disabled")).is_some())
-            {
-                return;
-            }
-            (
-                node.synthetic_click_event_data(Modifiers::empty()),
-                doc.frame_time(),
-            )
-        };
-        let mut doc = Shared(anchor.clone());
-        EventDriver::new(&mut doc, Forward(runtime)).handle_dom_event(DomEvent::new(
+        if node
+            .element_data()
+            .is_some_and(|element| element.attr(local_name!("disabled")).is_some())
+        {
+            return;
+        }
+        let data = DomEventData::Click(node.synthetic_click_event_data(Modifiers::empty()));
+        let now = doc.frame_time();
+        QUEUED.set(Some(node_id));
+        doc.queue_event(DomEvent::new(
             node_id,
-            DomEventData::Click(data),
+            data,
             EventDispatchSource::Script,
             now,
         ));
     });
-}
-
-/// The shell's view of the document: borrowed per call, so a handler finds it free.
-struct Shared(NodeHandle);
-
-impl Document for Shared {
-    fn inner(&self) -> DocGuard<'_> {
-        DocGuard::RefCell(self.0.doc())
-    }
-
-    fn inner_mut(&mut self) -> DocGuardMut<'_> {
-        DocGuardMut::RefCell(self.0.doc_mut())
-    }
 }
 
 /// Whether nothing holds focus: Blitz then answers `<html>`.
@@ -98,48 +73,7 @@ fn cleared(doc: &BaseDocument) -> bool {
     doc.get_focussed_node_id() == doc.try_root_element().map(|root| root.id)
 }
 
-/// dioxus-native's own handler, for clicks only: the one event data it lets
-/// others build.
-struct Forward(Rc<Runtime>);
-
-impl EventHandler for Forward {
-    fn handle_event(
-        &mut self,
-        chain: &[NodeId],
-        event: &mut DomEvent,
-        doc: &mut dyn Document,
-        state: &mut EventState,
-    ) {
-        if !matches!(event.data, DomEventData::Click(_)) {
-            return;
-        }
-        let (data, id) = {
-            let doc = doc.inner();
-            let Some(node) = doc.get_node(event.target) else {
-                return;
-            };
-            let id = chain
-                .iter()
-                .find_map(|&id| doc.get_node(id).and_then(dioxus_id));
-            (synthetic_click_event(node, Modifiers::empty()), id)
-        };
-        let Some(id) = id else {
-            return;
-        };
-        let data: Rc<dyn Any> = Rc::new(PlatformEventData::new(data));
-        let click = Event::new(data, event.bubbles);
-        self.0.handle_event("click", click.clone(), id);
-        // Blitz's default action would only clear the focus the handlers left.
-        if !click.default_action_enabled() || !blitz_acts(&doc.inner(), event.target) {
-            state.prevent_default();
-        }
-        if !click.propagates() {
-            state.stop_propagation();
-        }
-    }
-}
-
-/// Whether Blitz's click default action does more than clear focus: its walk
+/// Whether Blitz's click default action does more than fire a `dblclick`: its walk
 /// up from `target` in `handle_click`.
 fn blitz_acts(doc: &BaseDocument, target: NodeId) -> bool {
     let mut next = Some(target);
@@ -261,13 +195,12 @@ pub(super) fn key_up(event: &Event<KeyboardData>) {
 }
 
 /// A press: from here the focus ring stays off, as the web's `:focus-visible`.
-/// Counted as Blitz counts clicks, within 500ms and 2px of the last, and when
-/// cancelled too, as on the web: Blitz then skips its count.
+/// Counted as Blitz counts clicks, within 500ms and 2px of the last.
 /// `raw` is the press's own data: a nested provider's wrapper hears it again (todo 2246).
 pub(super) fn pointer_down(event: &Event<PointerData>, raw: &Rc<PlatformEventData>) {
     KEYBOARD.set(false);
     SPACE.set(None);
-    CANCELLED.set(!event.default_action_enabled());
+    QUEUED.set(None);
     let seen = PRESS_DATA
         .replace(Some(Rc::downgrade(raw)))
         .is_some_and(|last| last.ptr_eq(&Rc::downgrade(raw)));
@@ -299,41 +232,31 @@ pub(super) fn pointer_seen() {
     }
 }
 
-/// Whether the last press was cancelled, by its `pointerdown` or `mousedown`: Blitz's
-/// click default would then count its click from an older press, and the web moves no focus for it.
-pub(super) fn press_cancelled() -> bool {
-    CANCELLED.get()
-}
-
-/// The press's `mousedown` was cancelled, which it reaches after its `pointerdown`.
-pub(super) fn cancel_press() {
-    CANCELLED.set(true);
-}
-
-/// Prevents a bubbled click whose Blitz default would only clear focus, so
-/// focus moves to the target as on the web. `raw` is the click's own data.
-pub(super) fn takes_over(
+/// A click bubbled out, of a press on `hit` or one [`click`] queued. Prevented, Blitz fires no
+/// `dblclick`, the web does (todo 1413): fired here, once per press, as a nested provider's
+/// wrapper hears the click too. A queued one's default would repeat the last double click's.
+pub(super) fn clicked(
     event: &Event<MouseData>,
     raw: &Event<PlatformEventData>,
     hit: Option<NodeId>,
-) -> bool {
-    let prevented = !event.default_action_enabled();
-    let takes = !prevented
-        && !anchor()
-            .zip(hit)
-            .is_none_or(|(anchor, hit)| anchor.free_doc().is_none_or(|doc| blitz_acts(&doc, hit)));
-    if takes {
-        event.prevent_default();
-    } // Blitz fires `dblclick` from its click default, which no longer runs (todo 1413).
-    // Once per press: a nested provider's wrapper hears the click too.
-    if (prevented || takes)
+) {
+    if let Some(target) = QUEUED.take() {
+        if anchor().is_some_and(|anchor| {
+            anchor
+                .free_doc()
+                .is_some_and(|doc| !blitz_acts(&doc, target))
+        }) {
+            event.prevent_default();
+        }
+        return;
+    }
+    if let Some(hit) = hit
+        && !event.default_action_enabled()
         && PRESSES.get().is_some_and(|press| press.3 == 2)
         && !DOUBLED.replace(true)
-        && let Some(hit) = hit
     {
         double(raw.data.clone(), hit);
     }
-    takes
 }
 
 /// Fires the `dblclick` Blitz's click default would have, with the click's data, at the flush.
@@ -374,29 +297,6 @@ pub(super) fn focus_pressed(before: Option<NodeId>, target: NodeId) {
         if present && (focused == before || cleared(doc)) && focused != Some(target) {
             focus::watch(doc);
             doc.set_focus_to(target);
-            // The press cancelled its `mousedown`: the release keeps this focus.
-            focus::requested(target);
-        }
-    });
-}
-
-/// Focuses a clicked `target` as the web does, where Blitz cleared focus or,
-/// for a link, left it unmoved since the press (`before`).
-pub(super) fn clicked(before: Option<NodeId>, target: NodeId) {
-    let Some(anchor) = anchor() else {
-        return;
-    };
-    defer(&anchor, move |doc| {
-        let Some(node) = doc.get_node(target) else {
-            return;
-        };
-        let link = node.element_data().is_some_and(|element| {
-            *element.name.local == *"a" && element.attr(local_name!("href")).is_some()
-        });
-        let unmoved = link && doc.get_focussed_node_id() == before;
-        if node.flags.is_in_document() && (cleared(doc) || unmoved) {
-            focus::watch(doc);
-            doc.set_focus_to(target);
         }
     });
 }
@@ -404,8 +304,8 @@ pub(super) fn clicked(before: Option<NodeId>, target: NodeId) {
 const VISIBLE: &str = "data-lsx-focus-visible";
 const WITHIN: &str = "data-lsx-focus-within";
 
-/// `:focus-visible` and `:focus-within` as attributes: Blitz's stylo matches
-/// neither, and [`sync_marks`] keeps these.
+/// `:focus-visible` and `:focus-within` as attributes [`sync_marks`] keeps: Blitz matches no
+/// `:focus-visible`, and its `:focus-within` counts the wrapper that stands in for `<body>`.
 pub(in crate::platform::backend) fn focus_selectors(css: &str) -> Cow<'_, str> {
     if !css.contains(":focus-") {
         return Cow::Borrowed(css);

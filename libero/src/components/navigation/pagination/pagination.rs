@@ -14,10 +14,7 @@ use crate::{
         layout::{BoxStyle, use_box},
     },
     context::IconSlot,
-    hooks::{
-        ElementHandle, use_element, use_localization, use_range_css, use_responsive,
-        use_silent_focus_out_of,
-    },
+    hooks::{ElementHandle, use_element, use_localization, use_range_css, use_responsive},
     localization::fill,
     platform::ElementApi,
     sx::{StaticSx, Sx, ThemeAwareValue, sx},
@@ -267,8 +264,6 @@ pub fn Pagination(props: PaginationProps) -> Element {
             owed_focus.set(None);
         }
     };
-    // Blitz's Tab and libero's `focus()` fire no `focusout` (todo 1639).
-    use_silent_focus_out_of(list, forgive);
 
     let states: Input<States> = props
         .states

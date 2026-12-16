@@ -103,7 +103,6 @@ async fn escape_under_the_pointer<D: Driver>(d: &mut D, _route: &str) -> Result<
     eventually_focused(d, "#before", "Escape").await
 }
 
-/// Blitz fires no `focusin` for Tab; the silent-focus check opens it (N6).
 async fn tab_focus_opens<D: Driver>(d: &mut D, _route: &str) -> Result<()> {
     d.focus("#before").await?;
     d.press(keyboard::TAB).await?;

@@ -450,7 +450,6 @@ fn wide_rtl() -> Element {
 /// Todo 707: Blitz lays the content out from the right, overflowing to the
 /// left, but clamps `scrollLeft` at 0, so that overflow is out of reach.
 #[test]
-#[ignore = "needs Blitz: RTL scroll origin, no scrolling into negative overflow (todo 707)"]
 fn under_rtl_a_wheel_reaches_the_overflow_on_the_left() {
     let mut page = mount(wide_rtl);
     page.wait(Duration::from_millis(50));
@@ -460,7 +459,7 @@ fn under_rtl_a_wheel_reaches_the_overflow_on_the_left() {
     assert_eq!(page.rect("#wide").0, before + 120.0);
 }
 
-/// Blitz sends no `resize`; the platform's watch measures the pane (todo 788).
+/// Blitz's `resize` of the pane renders them (todo 788).
 #[test]
 fn a_taller_pane_renders_rows_to_its_new_bottom() {
     let mut page = mount(app);

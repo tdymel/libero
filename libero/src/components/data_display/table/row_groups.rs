@@ -18,7 +18,6 @@ use crate::{
     },
     context::IconSlot,
     localization::TableLabels,
-    platform::click_stopped,
     theme::TABLE_GROUP_INDENT,
 };
 
@@ -219,11 +218,9 @@ pub(super) fn GroupRow(
                 key: "{leads}select",
                 "data-select": true,
                 aria_colindex: indexed.then(|| leads.to_string()),
-                // As a row's box: no reach to Blitz's focus guard (todo 1406).
                 onclick: |event| {
                     event.stop_propagation();
                     event.prevent_default();
-                    click_stopped();
                 },
                 MixedSelect {
                     aria_label: (labels.select_group)(&trail, count),

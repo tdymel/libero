@@ -346,7 +346,6 @@ pub(super) fn body_rows<T: Clone + PartialEq + 'static>(spec: RowsSpec<'_, T>) -
             let (first, total) = counted;
             attributes.extend(window_attributes(head_rows, total, skeleton, footer));
             let order: Rc<[VisibleRow]> = order.into();
-            row_focus.show(head_rows + first, order.clone());
             // Linus (TR3): a collapse above the focused row leaves it where it was.
             // A tree's stop row follows a collapse to its parent; another table's focused row.
             let focused = match tree {

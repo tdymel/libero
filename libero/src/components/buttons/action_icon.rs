@@ -27,7 +27,7 @@ use crate::{
         Chord, aria_keyshortcuts, child_ripple_sx, current_localization, use_gradient_style,
         use_range_css, use_ripple, use_shared_cache, use_theme,
     },
-    platform::{click_stopped, mod_is_meta},
+    platform::mod_is_meta,
     sx::{StaticSx, Sx, ThemeAwareValue, sx},
     theme::{
         ACTION_ICON_GLYPH, ACTION_ICON_RADIUS, ACTION_ICON_SIZE, BUTTON_HEIGHT, CssVar, Gradient,
@@ -723,7 +723,6 @@ fn action_icon(mut props: ActionIconProps, keyshortcuts: Option<String>) -> Elem
         if loading || disabled {
             event.prevent_default();
             event.stop_propagation();
-            click_stopped();
             return;
         }
         if props.ripple {

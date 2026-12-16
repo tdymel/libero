@@ -1,5 +1,5 @@
 //! `position: sticky`, which Blitz lays out in flow, done by `transform` at each
-//! flush and scroll. The window size is polled in `resize.rs`: Blitz reports no resize.
+//! flush and scroll. The window size is polled in `resize.rs`: Blitz reports none.
 
 use std::cell::Cell;
 

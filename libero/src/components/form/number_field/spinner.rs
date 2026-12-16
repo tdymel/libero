@@ -274,17 +274,12 @@ pub(super) fn NumberSpinner<T: NumberValue>(
             }
         });
     };
-    let focus = use_focus_within(
-        move || vec![anchor.mounted(), floating.mounted()],
-        move |change| {
-            picker_focus.track(change.element, change.within);
-            match change.in_group {
-                Some(false) => close(false),
-                None => settle(),
-                Some(true) => {}
-            }
-        },
-    );
+    let focus = use_focus_within(move |change| {
+        picker_focus.track(change.element, change.within);
+        if !change.within {
+            settle();
+        }
+    });
     // Lifts `inputmode="none"` first, then focuses: a phone browser raises the keyboard for
     // a focus inside the tap's activation; a WebView only on the input's next tap (3902).
     let keyboard = move |_: MouseEvent| {

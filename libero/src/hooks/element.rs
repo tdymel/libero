@@ -245,9 +245,8 @@ pub(crate) fn use_content_changes(element: ElementHandle, enabled: bool) -> Cont
     }
 }
 
-/// Runs `onresize` where the renderer fires no `resize` (Blitz), from sizes it
-/// measures itself; elsewhere it does nothing. Give the element the same
-/// handler with `.event("onresize", ..)`.
+/// Runs `onresize` for a `<thead>` or `<tfoot>`, which has no box in Blitz and so reports
+/// 0 x 0 there: from sizes libero measures. Elsewhere give it `onresize` itself.
 pub(crate) fn use_resize_fallback(
     element: ElementHandle,
     onresize: impl FnMut(Event<ResizeData>) + 'static,

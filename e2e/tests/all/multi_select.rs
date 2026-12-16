@@ -335,8 +335,7 @@ async fn the_chips_take_the_focus_and_remove_on<D: Driver>(d: &mut D, _route: &s
 e2e::scenario!(
     the_chips_take_the_focus_and_remove,
     "/multi-select/chips",
-    the_chips_take_the_focus_and_remove_on,
-    native: skip("3406: Blitz hands a removed chip's focus to a container div, parked with native")
+    the_chips_take_the_focus_and_remove_on
 );
 
 /// Todo 5356: with the cursor on the last chip, a click on an earlier chip's x keeps that chip
@@ -358,8 +357,7 @@ async fn a_pointer_removal_keeps_the_chip_focus_on<D: Driver>(
 e2e::scenario!(
     a_pointer_removal_keeps_the_chip_focus,
     "/multi-select/chips",
-    a_pointer_removal_keeps_the_chip_focus_on,
-    native: skip("3406: Blitz hands a removed chip's focus to a container div, parked with native")
+    a_pointer_removal_keeps_the_chip_focus_on
 );
 
 /// Todo 5300: ArrowLeft from the trigger hands focus to the last chip and closes an open list.

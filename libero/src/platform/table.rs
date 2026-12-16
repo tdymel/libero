@@ -24,18 +24,6 @@ pub(crate) fn moves_table_rows() -> bool {
     backend::MOVES_TABLE_ROWS
 }
 
-/// Whether a table cell's `onresize` fires. Blitz fires none, so `Table` measures a
-/// pinned header through a box inside it.
-pub(crate) fn fires_cell_resize() -> bool {
-    backend::FIRES_CELL_RESIZE
-}
-
-/// Whether an absolute box in a padded box of text takes presses where it is
-/// drawn. Blitz shifts them by the padding, so `Table` wraps a header's text there.
-pub(crate) fn hits_absolute_in_text() -> bool {
-    backend::HITS_ABSOLUTE_IN_TEXT
-}
-
 /// Whether a `<td>` in a `role="grid"` table reads as a grid cell. Blitz's
 /// accessibility tree maps it to a plain cell, so `Table` writes the role there.
 pub(crate) fn infers_grid_cells() -> bool {

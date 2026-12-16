@@ -24,10 +24,7 @@ use crate::{
         layout::use_box,
     },
     context::IconSlot,
-    hooks::{
-        current_localization, use_element, use_form_owner, use_formats, use_silent_focus_in,
-        use_silent_focus_out_of, use_theme,
-    },
+    hooks::{current_localization, use_element, use_form_owner, use_formats, use_theme},
     localization::{Formats, Localization},
     platform::{ElementApi, next_task},
     sx::{StaticSx, Sx, ThemeAwareValue, sx},
@@ -437,15 +434,6 @@ fn NumberFieldShell<T: NumberValue>(
     let step = coarse.and_then(|text| T::parse(&text)).unwrap_or(step);
     let rounded = move |value: T| rounded_within(value, decimals, min, max);
     let mut focused = use_signal(|| false);
-    // Blitz's Tab and libero's `focus()` fire no `focusin`/`focusout`.
-    let focus = move |now: bool| {
-        let mut focused = focused;
-        if *focused.peek() != now {
-            focused.set(now);
-        }
-    };
-    use_silent_focus_in(anchor, move || focus(grouped));
-    use_silent_focus_out_of(anchor, move || focus(false));
     let kind = use_hook(Keypad::<T>::of);
     let mut spin = use_signal(Spin::default);
     let spins = props.touch_input == TouchInput::Spin;

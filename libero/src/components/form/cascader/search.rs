@@ -7,7 +7,7 @@ use crate::{
         layout::BoxStyle,
     },
     hooks::ElementHandle,
-    platform::{ElementApi, blur_counts},
+    platform::ElementApi,
     sx::{StaticSx, sx},
     theme::{FOCUS_RING_WIDTH, ios_text_floor_sx},
 };
@@ -119,11 +119,9 @@ pub(super) fn search_header(
         })
         .event("onfocus", move |_: FocusEvent| hold.search_focus())
         // Closes while searchable; the rows cancel `mousedown`, so a click inside never blurs.
-        .event("onblur", move |event: FocusEvent| {
-            if blur_counts(&event) {
-                blurred.set(true);
-                state.close();
-            }
+        .event("onblur", move |_: FocusEvent| {
+            blurred.set(true);
+            state.close();
         })
         // No `onkeydown`: the portaled dropdown has it, and a second pass reopened a committing Enter.
         .render(HtmlTag::Input, Vec::new(), ());

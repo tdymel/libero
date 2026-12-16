@@ -223,6 +223,41 @@ fn the_header_filters_row_holds_under_the_header() {
     );
 }
 
+/// A header's sort button takes a click where it sticks once the rows have scrolled.
+#[test]
+fn a_stuck_header_sorts_by_a_click() {
+    fn app() -> Element {
+        let data: Vec<Person> = (0..40).map(|age| Person { name: "Ada", age }).collect();
+        rsx! {
+            Table {
+                aria_label: "People",
+                max_height: "240px",
+                data,
+                columns: vec![
+                    column("Name").value(|p: &Person| p.name.to_string()),
+                    column("Age").value(|p: &Person| p.age).sortable(),
+                ],
+            }
+        }
+    }
+    const AREA: &str = "[data-table-scroll]";
+    let mut page = mount(app);
+    let first_row = page.rect("tbody tr:first-child td").1;
+    page.hover(AREA);
+    page.wheel(AREA, 400.0);
+    page.wait_for(|page| page.rect("tbody tr:first-child td").1 < first_row - 200.0);
+    page.click("thead th:last-child button");
+    page.wait_for(|page| {
+        page.attr("thead th:last-child", "aria-sort").as_deref() == Some("ascending")
+    });
+    assert_eq!(
+        page.attr("thead th:last-child", "aria-sort").as_deref(),
+        Some("ascending"),
+        "{}",
+        page.tree()
+    );
+}
+
 /// S1: a select column's header filter is a listbox natively; picking an option narrows the rows.
 #[test]
 fn a_select_columns_header_filter_picks_an_option() {
@@ -320,6 +355,7 @@ fn pins_hold(mut page: Page, rtl: bool) {
             "{cell} starts at {at}, the area at {start}: {}",
             page.tree()
         );
+        assert!(page.hits(cell), "a press misses {cell} where it is held");
     }
     let (_, at) = edges(&page, "thead th:last-child");
     assert!(
@@ -338,9 +374,7 @@ fn pinned_columns_hold_at_both_edges() {
 }
 
 /// 1156-2d: the same in a right-to-left page, where the start edge is the right.
-/// Blitz scrolls the whole RTL table off the area instead (C0 and C5 at -240).
 #[test]
-#[ignore = "todo 707: Blitz cannot scroll an RTL ScrollArea's left overflow"]
 fn pinned_columns_hold_at_both_edges_right_to_left() {
     pins_hold(mount(|| pinned_app(true)), true);
 }

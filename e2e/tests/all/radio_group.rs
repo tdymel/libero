@@ -237,7 +237,7 @@ fn a_readonly_group_meets_the_baseline() {
 }
 
 /// Todo 746: a click in a read-only group leaves focus on the checked option, its one tab
-/// stop. Blitz fires no `focusin` for a click's move (734).
+/// stop.
 async fn a_readonly_click_keeps_focus<D: Driver>(d: &mut D, _route: &str) -> Result<()> {
     for row in [
         "[role=radiogroup] > div:first-child",

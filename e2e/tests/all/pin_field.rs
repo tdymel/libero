@@ -124,7 +124,7 @@ async fn after_two_frames(page: &Page, js: &str) -> bool {
     .unwrap()
 }
 
-/// The same on Blitz, whose `focusout` comes after the move and whose Tab fires none.
+/// The same on Blitz, whose `focusout` comes after the move.
 async fn the_rule_waits_for_focus_to_leave<D: Driver>(d: &mut D, _route: &str) -> Result<()> {
     const SHOWN: &str = "[aria-invalid='true']";
     d.click("[data-pin-index='0']").await?;

@@ -6,7 +6,7 @@ use dioxus::prelude::{Event, MountedData, ResizeData};
 use super::{ContentSubscription, Dimensions, backend};
 
 /// Calls `callback` as `onresize` would: at the first measure, then on each
-/// border-box change. Only where `onresize` never fires (Blitz); else `None`.
+/// border-box change. For a box Blitz reports as 0 x 0 (a `<thead>`); else `None`.
 pub(crate) fn on_resize(
     mounted: &Rc<MountedData>,
     callback: Box<dyn Fn(Event<ResizeData>)>,
@@ -22,12 +22,6 @@ pub(crate) fn observe_resize(
     callback: Box<dyn Fn()>,
 ) -> Option<Box<dyn ContentSubscription>> {
     backend::observe_resize(mounted, tag, callback)
-}
-
-/// Whether `data` came from [`on_resize`]'s measure rather than the
-/// renderer's own `resize` event.
-pub(crate) fn is_measured_resize(data: &ResizeData) -> bool {
-    data.downcast::<MeasuredResize>().is_some()
 }
 
 /// A resize libero measured itself, as an `onresize` handler reads it.

@@ -2,8 +2,8 @@ use super::menu::MenuPart;
 use crate::{
     components::{
         common::{
-            COARSE_POINTER, COARSE_TARGET, LogicalTextAlign, Part, ROW_HOVER_TINT,
-            disabled_look_sx, forced_on_sx, inset_focus_ring_sx, on_start_bar_sx, on_tint_color,
+            COARSE_POINTER, COARSE_TARGET, Part, ROW_HOVER_TINT, disabled_look_sx, forced_on_sx,
+            inset_focus_ring_sx, on_start_bar_sx, on_tint_color,
         },
         form::phone_sheet::{narrow_query, phone_sheet_sx},
         layout::paper_sx,
@@ -68,7 +68,7 @@ pub(super) static MENU_SX: StaticSx = StaticSx::new(|| {
                 .letter_spacing("inherit")
                 .font_size(MENU_ITEM_FONT.value())
                 .color("inherit")
-                .text_align_start()
+                .text_align("start")
                 .white_space("nowrap")
                 .cursor("pointer")
                 .user_select("none"),

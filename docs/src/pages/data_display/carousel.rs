@@ -174,7 +174,7 @@ pub fn CarouselPage() -> Element {
                         .doc("Names the region. Unset, it falls back to the localization's label and warns."),
                     prop("draggable", "bool")
                         .default("false")
-                        .doc("Drag to scroll with a mouse. Touch swipes without it. On Blitz and the WebView a drag stops once the pointer leaves the track. With `controls` and `indicators` both off a drag is the only pointer way to move (WCAG 2.5.7), and a debug build warns."),
+                        .doc("Drag to scroll with a mouse. Touch swipes without it. On the WebView a drag stops once the pointer leaves the track. With `controls` and `indicators` both off a drag is the only pointer way to move (WCAG 2.5.7), and a debug build warns."),
                     prop("drag_free", "bool")
                         .default("false")
                         .doc("A drag or swipe rests where it ends instead of snapping to a slide; pair it with `draggable` for a mouse. Arrow keys, controls and dots still land on a slide. Ignored with `loop`."),

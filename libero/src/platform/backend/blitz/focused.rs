@@ -72,7 +72,7 @@ pub(in crate::platform::backend) fn focus_is_in(mounted: &Rc<MountedData>) -> bo
     })
 }
 
-/// Arms the silent-focus report for a move made by hand, as [`BlitzElement::focus`](super::element::BlitzElement) does.
+/// Arms the focus check for a move made by hand, as [`BlitzElement::focus`](super::element::BlitzElement) does.
 pub(in crate::platform::backend) fn watch_focus(doc: &BaseDocument) {
     focus::watch(doc);
 }

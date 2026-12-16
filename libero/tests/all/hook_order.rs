@@ -10,26 +10,11 @@ use syn::visit::{self, Visit};
 use syn::{BinOp, Expr, ExprCall, ExprMethodCall, ImplItemFn, ItemFn, Local, Macro, TraitItemFn};
 
 /// Branches that cannot flip on a mounted component, each with why: (file, function, reason).
-const FIXED: [(&str, &str, &str); 9] = [
+const FIXED: [(&str, &str, &str); 6] = [
     (
         "src/components/data_display/list/list_item.rs",
         "use_number",
         "`NATIVE` is a const",
-    ),
-    (
-        "src/components/buttons/toolbar.rs",
-        "Toolbar",
-        "`silent_focus()` is Blitz's alone: fixed per build",
-    ),
-    (
-        "src/hooks/focus_within.rs",
-        "use_focus_within",
-        "`silent_focus()` is Blitz's alone: fixed per build",
-    ),
-    (
-        "src/hooks/silent_focus.rs",
-        "use_silent_focus",
-        "`silent_focus()` is Blitz's alone: fixed per build",
     ),
     (
         "src/platform/backend/mod.rs",

@@ -1124,7 +1124,7 @@ fn TreeCore(props: TreeCoreProps) -> Element {
     };
 
     // A clicked link or button in a row hands focus back to the row. From a task,
-    // as Blitz focuses the clicked control after the click's handlers.
+    // as Blitz focuses a clicked checkbox or label's input after the click's handlers.
     let onclick = move |_: Event<MouseData>| {
         spawn(async move {
             when_free(move || {

@@ -111,7 +111,7 @@ fn open_on_focus() -> Element {
     }
 }
 
-/// Todo 3964: Blitz's Tab fires no `focus`, and still opens the list; Escape keeps it shut.
+/// Todo 3964: a Tab opens the list natively too; Escape keeps it shut.
 #[test]
 fn a_tab_opens_an_open_on_focus_select() {
     let mut page = mount(open_on_focus);

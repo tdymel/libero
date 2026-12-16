@@ -10,7 +10,7 @@ use crate::{
     },
     hooks::{use_element, use_id},
     localization::TableLabels,
-    platform::{ElementApi, click_stopped},
+    platform::ElementApi,
 };
 
 /// The checkbox column: the selection, the rows select-all covers, and its live region.
@@ -98,7 +98,6 @@ impl Selection {
                     onclick: |event| {
                         event.stop_propagation();
                         event.prevent_default();
-                        click_stopped();
                     },
                     MixedSelect {
                         aria_label: (self.labels.select_row)(name),
@@ -147,12 +146,10 @@ fn RowSelect(
         td {
             "data-select": true,
             "data-row-select": id,
-            // The box is not a row click. Stopped, it no longer reaches Blitz's focus
-            // guard, whose default would clear the focus the box gave its input (todo 1406).
+            // The box is not a row click.
             onclick: |event| {
                 event.stop_propagation();
                 event.prevent_default();
-                click_stopped();
             },
             {look.render_found(input, state, aria_label, move |on| toggle((row.clone(), on)))}
         }

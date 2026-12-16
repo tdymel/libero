@@ -1,4 +1,4 @@
-//! Blitz reports no `resize`, mutation, intersection or window resize: watched
+//! Blitz reports no mutation, intersection or window resize, nor a row group's size: watched
 //! nodes and the window are compared at each [`Outlet`] flush, after each press
 //! or key, after a scroll (intersections), and every [`POLL`] while any is watched.
 //!

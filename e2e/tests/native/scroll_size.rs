@@ -35,8 +35,7 @@ fn right(page: &Page, selector: &str) -> f64 {
     x + width
 }
 
-/// The edge flags are not asserted: Blitz sends no `resize` or `scroll` to
-/// the strip, so `onedgechange` never fires natively.
+/// The edge flags are `native/scroller.rs`'s.
 #[test]
 fn a_scroller_steps_to_its_real_end() {
     let mut page = mount(strip);

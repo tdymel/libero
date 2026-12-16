@@ -221,7 +221,7 @@ fn a_focused_tree_row_is_one_ring_under_rtl() {
     rings_the_row(|| wide(true));
 }
 
-/// Blitz fires no `focusin` on a `focus()`: the keys find the row by its `data-cell`.
+/// A row focused by code takes the keys.
 #[test]
 fn the_arrows_open_and_close_a_focused_row() {
     let mut page = mount(app);

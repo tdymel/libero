@@ -21,7 +21,7 @@ use crate::{
         feedback::Skeleton,
         layout::use_box,
     },
-    hooks::{ElementHandle, use_element, use_resize_fallback},
+    hooks::{ElementHandle, use_element},
     localization::{ChartLabels, Formats, fill},
     platform::ElementApi,
     sx::{FORCED_COLORS, StaticSx, Sx, sx},
@@ -867,7 +867,7 @@ pub(super) struct PlotSize {
     size: Signal<Option<(f32, f32)>>,
     /// Unsnapped, in CSS px: the overlay maps the pointer with it.
     pub(super) box_size: Signal<Option<(f64, f64)>>,
-    /// The plot's `onresize`: the web fires it, Blitz gets it from the fallback.
+    /// The plot's `onresize`.
     onresize: Callback<Event<ResizeData>>,
 }
 
@@ -901,7 +901,6 @@ pub(super) fn use_plot_size() -> PlotSize {
             measured(border.width, border.height);
         }
     });
-    use_resize_fallback(element, move |event| onresize.call(event));
     use_effect(move || {
         if !element.is_mounted() {
             return;

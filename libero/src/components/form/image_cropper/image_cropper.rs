@@ -892,13 +892,9 @@ pub fn ImageCropper(props: ImageCropperProps) -> Element {
         capture: root,
         onstart,
         onmove,
-        // Again at the end: Blitz moves focus off on the frame's own press.
         onend: {
-            let (grip, touches) = (grip.clone(), touches.clone());
-            Callback::new(move |()| {
-                touches.set(Touches::default());
-                focus_grip.call(grip.get());
-            })
+            let touches = touches.clone();
+            Callback::new(move |()| touches.set(Touches::default()))
         },
     });
 

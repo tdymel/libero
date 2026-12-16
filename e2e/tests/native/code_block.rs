@@ -1,5 +1,4 @@
-//! A `CodeBlock` wider than its box under `dir="rtl"` (todo 735): its code is `dir="ltr"`. A block
-//! overflowing an RTL flex row runs off the left edge, where Blitz has no negative `scrollLeft`.
+//! A `CodeBlock` wider than its box under `dir="rtl"` (todo 735): its code is `dir="ltr"`.
 
 use dioxus::prelude::*;
 use e2e::native::{Page, mount};
@@ -53,7 +52,6 @@ fn an_ltr_row_scrolls_to_its_overflow() {
 }
 
 #[test]
-#[ignore = "needs Blitz: RTL scroll origin, no scrolling into negative overflow (todo 735)"]
 fn an_rtl_row_scrolls_to_its_overflow() {
     let mut page = mount(|| in_row("rtl"));
     let before = ink(&page, "#row");

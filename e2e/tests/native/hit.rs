@@ -62,7 +62,6 @@ fn a_small_action_icon_takes_presses_in_its_24px_box() {
 /// Todo 5211: an `ActionIcon` or `Burger` in a padded block's inline flow takes its clicks
 /// (gap 3930; the Platform page names the flex or wrapper way round).
 #[test]
-#[ignore = "3930"]
 fn an_action_icon_in_a_padded_block_takes_its_clicks() {
     fn icon_app() -> Element {
         let mut count = use_signal(|| 0);
@@ -86,7 +85,6 @@ fn an_action_icon_in_a_padded_block_takes_its_clicks() {
 }
 
 #[test]
-#[ignore = "needs Blitz: inline content in a padded block takes no hit"]
 fn inline_content_in_a_padded_block_takes_its_hits() {
     let page = mount(app);
     for id in ["#padded-left", "#padded-top"] {

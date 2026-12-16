@@ -15,7 +15,6 @@ mod hit_area;
 #[cfg(feature = "use-icon")]
 mod icons;
 mod keys;
-mod logical_text;
 mod navigation_target;
 mod neighbour;
 mod number_value;
@@ -75,7 +74,6 @@ pub(crate) use hit_area::{
 #[cfg(feature = "use-icon")]
 pub(crate) use icons::{Glyph, draw_svg};
 pub(crate) use keys::{NavigationChord, has_shortcut_modifier, is_alt_graph, navigation_chord};
-pub(crate) use logical_text::LogicalTextAlign;
 pub(crate) use neighbour::neighbour;
 pub use number_value::NumberValue;
 pub(crate) use number_value::decimals;

@@ -15,7 +15,7 @@ use super::{
 use crate::{
     components::{accessibility::VisuallyHidden, common::Glyph, form::Activation},
     context::IconSlot,
-    hooks::{ElementHandle, use_element, use_silent_focus_out_of},
+    hooks::{ElementHandle, use_element},
     localization::Formats,
     platform::{ElementApi, is_tab, sets_indeterminate},
 };
@@ -285,8 +285,6 @@ pub(super) fn CellEditor(
         );
         done.set(closed);
     });
-    // Blitz focuses a pressed button without a `blur` here (todo 3263).
-    use_silent_focus_out_of(input, move || close.call((true, Leave::Blur)));
     let invalid = error.is_some();
     let hint_id = hint.map(|_| format!("{error_id}-hint"));
     let described = [invalid.then(|| error_id.clone()), hint_id.clone()]

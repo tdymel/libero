@@ -7,18 +7,13 @@ use crate::{
         common::{HtmlTag, Input, States, base_props},
         layout::use_box,
     },
-    platform::{paints_outer_inline_backgrounds, spaces_inline_boxes},
+    platform::spaces_inline_boxes,
     sx::{StaticSx, Sx, sx},
     theme::CODE_FONT_FAMILY,
 };
 
 static CODE_INLINE_SX: StaticSx = StaticSx::new(|| {
-    let base = match paints_outer_inline_backgrounds() {
-        true => sx(),
-        // Blitz fills a token's text from the token span alone.
-        false => sx().selector("& > span", sx().background("inherit")),
-    };
-    base.display("inline")
+    sx().display("inline")
         .background("muted.2")
         .border_radius("4px")
         .padding("2px 6px")

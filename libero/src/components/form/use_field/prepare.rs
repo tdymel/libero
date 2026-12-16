@@ -13,7 +13,7 @@ use crate::{
         form::{Caption, FieldEntry, FieldPart, FieldStatus, Parse, worst},
         layout::use_box,
     },
-    hooks::{ElementHandle, use_localization, use_root_id, use_silent_focus_out, use_theme},
+    hooks::{ElementHandle, use_localization, use_root_id, use_theme},
     platform,
     theme::{DescriptionPosition, SizeCss},
     utils::warn,
@@ -258,9 +258,6 @@ impl FieldBuilder<'_> {
         let touch = {
             let hook = hook.clone();
             move || {
-                if scope.is_some_and(|scope| scope.reset_this_input()) {
-                    return;
-                }
                 let settled = match (scope, &name) {
                     (Some(mut scope), Some(name)) => {
                         scope.touch(name);
@@ -273,24 +270,13 @@ impl FieldBuilder<'_> {
                 }
             }
         };
-        // Blitz's Tab fires no `focusout`: the same touch, from the silent move.
-        let silent = use_silent_focus_out({
-            let touch = touch.clone();
-            move || {
-                if touches {
-                    touch();
-                }
-            }
-        });
         // The label of a `labelled_by` control finds that control in here.
         let focuses = self.labelled_by && !self.group;
         // A touching field also asks whether focus left it. Made for every field: rules added
         // after mount would otherwise find no handle (todo 2368).
         let own = use_hook(ElementHandle::new);
-        let root = silent.or(Some(own));
-        if let Some(element) = &root {
-            wrapper = wrapper.element(element);
-        }
+        let root = Some(own);
+        wrapper = wrapper.element(&own);
         // `focusout` bubbles, so one listener on the wrapper sees the control lose focus whatever
         // it is - and leaves a caller's own `onblur` alone. A move inside (a `PinField` cell to the
         // next) is no blur (1564).

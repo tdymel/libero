@@ -135,7 +135,7 @@ const TAB_STOP: &str = "[role=tab][tabindex='0']";
 
 /// Todo 4397: removing the tab before the focused one keeps focus and the tab stop on Beta.
 async fn focus_follows_its_tab<D: Driver>(d: &mut D, _route: &str) -> Result<()> {
-    // By the arrow: Blitz fires no focus event for a scripted focus.
+    // By the arrow, as a user gets there.
     d.focus("[role=tab][aria-label=Gamma]").await?;
     d.press(keyboard::ARROW_LEFT).await?;
     eventually_focused(d, BETA, "ArrowLeft from Gamma").await?;

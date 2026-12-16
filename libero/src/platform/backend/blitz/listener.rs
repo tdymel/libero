@@ -6,13 +6,13 @@ use dioxus::prelude::*;
 use dioxus_native_dom::{NodeHandle, NodeId};
 
 use super::{
-    BLANK_PRESS, HELD, HIT, PRESS, activate, defer, doc, focus, followed, followed_cancel,
-    forget_press, keyed, max_length, notify_scroll, placeholder, press, pressed, refused, removed,
-    resize, swallow, tab_from_start, wheel,
+    BLANK_PRESS, HELD, HIT, activate, defer, doc, focus, forget_press, keyed, max_length,
+    notify_scroll, placeholder, press, pressed, refused, removed, resize, swallow, tab_from_start,
+    wheel,
 };
 
 /// Wraps the app, so a press's target is known until its click bubbled and keys
-/// reach [`BlitzKeyboard`]. Blitz runs click handlers before moving focus.
+/// reach [`BlitzKeyboard`].
 #[component]
 pub(in crate::platform::backend) fn Listener(children: Element) -> Element {
     let doc = use_hook(doc);
@@ -32,19 +32,7 @@ pub(in crate::platform::backend) fn Listener(children: Element) -> Element {
     // Raw, so a double click's second keeps its data for the `dblclick` it fires.
     let onclick = AttributeValue::listener(|raw: Event<PlatformEventData>| {
         let event = raw.map(|data| MouseData::from(data));
-        // A kept press on nothing focusable keeps focus too, as on the web.
-        let (kept, press) = (focus::press_kept_focus(), PRESS.get());
-        let moving = press.filter(|_| !kept);
-        let taken = press.is_some() || kept || activate::press_cancelled();
-        // A prevented click skips Blitz's focus move; the web moved it at the press (3883).
-        let prevented = !event.default_action_enabled();
-        if taken && (activate::takes_over(&event, &raw, HIT.get()) || prevented) {
-            if let Some((before, target)) = moving {
-                activate::focus_pressed(before, target);
-            }
-        } else if let Some((before, target)) = moving {
-            activate::clicked(before, target);
-        }
+        activate::clicked(&event, &raw, HIT.get());
         forget_press();
         focus::clicked();
         if BLANK_PRESS.take() {
@@ -79,14 +67,12 @@ pub(in crate::platform::backend) fn Listener(children: Element) -> Element {
             // Bubble phase, `onpointerdown` in `raw`: this dioxus has no capture listeners.
             onmousedown: |event| {
                 activate::pointer_seen();
-                focus::mouse_pressed(&event);
                 refused::mouse_pressed(&event);
             },
             onkeydown: |event| {
                 forget_press();
                 swallow::clear();
                 BLANK_PRESS.set(false);
-                focus::forget_kept();
                 focus::keyed(&event);
                 max_length::key_down(&event);
                 keyed(&event);
@@ -110,23 +96,19 @@ pub(in crate::platform::backend) fn Listener(children: Element) -> Element {
                     HELD.set(false);
                     press::ended();
                 }
-                followed(&event, false);
             },
             onpointerup: move |event| {
                 activate::pointer_seen();
                 HELD.set(false);
                 press::ended();
-                followed(&event, true);
-                focus::released();
                 refused::swiped(&event);
                 refused::release(&event);
                 resize::pressed();
             },
             onscrollend: |_| refused::drop_click(),
-            onpointercancel: move |event| {
+            onpointercancel: move |_| {
                 HELD.set(false);
                 press::ended();
-                followed_cancel(&event);
             },
             // A wheel bubbles where its scroll does not: see `BlitzScroll`.
             onwheel: |event| {

@@ -217,7 +217,7 @@ e2e::scenario!(
 async fn a_field_dropdown_stays_inside<D: Driver>(d: &mut D, _route: &str) -> Result<()> {
     const FIELD: &str = "#box-field";
     const DROPDOWN: &str = "[role=dialog]:not(#box)";
-    // The calendar's one tab stop, as Blitz sets no `:focus-within` on a silent move.
+    // The calendar's one tab stop.
     const ENTERED: &str = "[role=dialog]:not(#box) [data-slot=day][tabindex=\"0\"]";
     d.click(TRIGGER).await?;
     shown(d, true, "the box to open").await?;

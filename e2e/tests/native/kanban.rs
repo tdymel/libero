@@ -187,7 +187,6 @@ fn the_cards_left_in_a_column_keep_their_lines() {
 }
 
 #[test]
-#[ignore = "707: Blitz cannot scroll an RTL box to its negative overflow"]
 fn a_card_held_at_the_left_edge_scrolls_a_right_to_left_board() {
     held_at_the_end_edge_scrolls_to_done(mount(rtl), true);
 }

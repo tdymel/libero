@@ -12,7 +12,6 @@ use super::{
     grid::HeadGrid,
     header_filters::filter_row,
     header_groups::{HeaderCell, header_rows},
-    measure::PinProbe,
     memo::{Memo, same_rows},
     overlay::EmptyBody,
     pinning::{CellPin, PinSide, pin_edge_at, pin_insets, span_pin},
@@ -523,7 +522,7 @@ pub(super) struct BodySpec {
     /// With `header_filters`: each header's filter field, by header index.
     pub filters: Option<Vec<Option<Element>>>,
     /// The first column header, measured where the filters row sticks under it by hand (Blitz).
-    pub head_probe: Option<ElementHandle>,
+    pub on_head_cell: Option<Callback<f64>>,
     /// With `resizable_columns`: what the headers' resize grips share.
     pub resize: Option<ColumnResize>,
     /// With `column_menu`, off Blitz: what the unpinned headers' drag grips share.
@@ -604,7 +603,7 @@ pub(super) fn render_body(body: BodySpec) -> Element {
         reorder,
         reorder_header,
         filters,
-        head_probe,
+        on_head_cell,
         resize,
         drag,
         on_head_height,
@@ -715,51 +714,30 @@ pub(super) fn render_body(body: BodySpec) -> Element {
                         });
                         let resizable = grip.is_some();
                         let menu = menu_of(index);
-                        // A text th misplaces the grip's hits on Blitz (todo 1412): a block child holds the text.
-                        let wrap = resizable && menu.is_none() && !platform::hits_absolute_in_text();
                         let body = header_cell(spec, index, &context, menu);
-                        let body = match wrap {
-                            true => rsx! {
-                                div { {body} }
-                            },
-                            false => body,
-                        };
                         let draggable = drag.is_some() && spec.pin.is_none();
                         // A pin is measured for the room it leaves; an unsized innermost one
                         // also pads the scroll (todos 1973, 3256).
-                        let probe = spec.pin.as_ref().filter(|_| !platform::fires_cell_resize()).map(|pin| {
-                            rsx! {
-                                PinProbe {
-                                    header: spec.header.clone(),
-                                    side: pin.side,
-                                    edge: pin.edge && spec.width.is_none(),
-                                    pin_width,
-                                    pin_edge,
+                        let on_height = on_head_cell.filter(|_| shown.first() == Some(&index));
+                        let pin = spec.pin.as_ref().map(|pin| (pin.side, pin.edge && spec.width.is_none()));
+                        let measure = (pin.is_some() || on_height.is_some()).then(|| {
+                            let header = spec.header.clone();
+                            listener("onresize", move |event: Event<ResizeData>| {
+                                let Ok(size) = event.get_border_box_size() else {
+                                    return;
+                                };
+                                if let Some(on_height) = on_height {
+                                    on_height.call(size.height);
                                 }
-                            }
-                        });
-                        let measure: Vec<Attribute> = spec
-                            .pin
-                            .as_ref()
-                            .map(|pin| {
-                                let (side, header) = (pin.side, spec.header.clone());
-                                let edge = pin.edge && spec.width.is_none();
-                                listener("onresize", move |event: Event<ResizeData>| {
-                                    if let Ok(size) = event.get_border_box_size() {
-                                        pin_width.call((header.clone(), size.width));
-                                        if edge {
-                                            pin_edge.call((side, size.width));
-                                        }
-                                    }
-                                })
+                                let Some((side, edge)) = pin else {
+                                    return;
+                                };
+                                pin_width.call((header.clone(), size.width));
+                                if edge {
+                                    pin_edge.call((side, size.width));
+                                }
                             })
-                            .into_iter()
-                            .chain(
-                                head_probe
-                                    .filter(|_| shown.first() == Some(&index))
-                                    .map(|cell| listener("onmounted", cell.mount())),
-                            )
-                            .collect();
+                        });
                         // A pinned column moves by its pin.
                         let mover = drag.filter(|_| spec.pin.is_none()).map(|drag| {
                             rsx! {
@@ -788,12 +766,11 @@ pub(super) fn render_body(body: BodySpec) -> Element {
                                     .iter()
                                     .find(|(column, _)| *column == index)
                                     .map(|(_, direction)| direction.aria_value()),
-                                ..measure,
+                                ..Vec::from_iter(measure),
                                 ..cell,
                                 {mover}
                                 {body}
                                 {grip}
-                                {probe}
                             }
                         }
                     }

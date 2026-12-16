@@ -461,24 +461,19 @@ pub(super) fn use_picker_field<V: FieldValue>(
     use_field_list_layer(opened() && !readonly, close);
     // Element 0 is the text input, 1 the dropdown; closes once focus is in neither.
     // Focus alone does not open (WCAG 3.2.1): Arrow Down or a click does.
-    let focus = use_focus_within(
-        move || vec![anchor.mounted(), floating.mounted()],
-        move |change| {
-            picker_focus.track(change.element, change.within);
-            if change.element == 0 && *focused.peek() != change.within {
-                let mut focused = focused;
-                focused.set(change.within);
-            }
-            if let (0, false) = (change.element, change.within) {
-                commit_on_blur.clone()();
-            }
-            match change.in_group {
-                Some(true) => {}
-                Some(false) => open_to(false),
-                None => settle(),
-            }
-        },
-    );
+    let focus = use_focus_within(move |change| {
+        picker_focus.track(change.element, change.within);
+        if change.element == 0 && *focused.peek() != change.within {
+            let mut focused = focused;
+            focused.set(change.within);
+        }
+        if let (0, false) = (change.element, change.within) {
+            commit_on_blur.clone()();
+        }
+        if !change.within {
+            settle();
+        }
+    });
 
     // Committed as a blur would: no focus came first to leave.
     let input_element = use_element();

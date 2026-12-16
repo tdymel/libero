@@ -15,7 +15,6 @@ mod color_scheme;
 mod deferred;
 mod direction;
 mod document;
-mod drag;
 mod element;
 mod focus;
 mod focused;
@@ -45,13 +44,9 @@ use deferred::{Deferred, FreeDoc, defer, flush_soon, later, run_deferred, run_or
 pub(super) use deferred::{awaits_layout, when_free, when_laid_out, when_laid_out_retry};
 pub(super) use direction::{is_rtl, rtl_target};
 pub(super) use document::document;
-pub(super) use drag::follow_pointer;
-use drag::{followed, followed_cancel};
 use element::{BlitzElement, is_rendered, node_of};
 pub(super) use element::{element, element_contains, mounted_by_selector};
-pub(super) use focus::{
-    focus_entered_from, focus_lands_in, input_serial, press_kept_focus, silent_focus,
-};
+pub(super) use focus::{focus_entered_from, focus_lands_in};
 pub(super) use focused::{arrow_target, caret_edges, focus_is_in, typing_target, watch_focus};
 use form::checked_attr;
 pub(super) use form::{activated_resetter, activated_submitter, form_values, implicit_submission};
@@ -64,13 +59,12 @@ pub(super) use max_length::fit_pasted;
 pub(super) use media_query::media_query;
 pub(super) use outlet::{Outlet, SheetWatch};
 pub(super) use placeholder::sync_soon as placeholder_drawn;
-use portal::HIT_AREA_STYLE;
 pub(super) use portal::{PortalEntry, PortalRoot};
 use press::{
-    BLANK_PRESS, HIT, PRESS, activated, focusable_ancestor, forget_press, pressed, tab_from_start,
+    BLANK_PRESS, HIT, activated, focusable_ancestor, forget_press, pressed, tab_from_start,
 };
 pub(super) use press::{
-    after_press, click_stopped, focus_pressed, nested_interactive, refuses_edge_swipe, swipe_press,
+    after_press, focus_pressed, nested_interactive, refuses_edge_swipe, swipe_press,
 };
 pub(super) use resize::{on_content_change, on_intersection, on_resize, on_viewport_resize};
 use scroll::{LAYOUT_TRIES, notify_scroll, show};
@@ -126,8 +120,6 @@ struct Doc {
     retry_waits: RefCell<Vec<Box<dyn TimerSubscription>>>,
     /// [`Listener`]'s own element.
     wrapper: RefCell<Option<NodeHandle>>,
-    /// [`PortalRoot`]'s viewport-wide box. See [`HIT_AREA_STYLE`].
-    hit_area: RefCell<Option<NodeHandle>>,
     /// The scheme Rust was last told, and who to tell when the viewport's
     /// differs. See [`BlitzColorScheme`](color_scheme::BlitzColorScheme).
     scheme: Cell<ColorScheme>,
@@ -171,7 +163,6 @@ impl Doc {
             retrying: Cell::new(0),
             retry_waits: RefCell::new(Vec::new()),
             wrapper: RefCell::new(None),
-            hit_area: RefCell::new(None),
             scheme: Cell::new(ColorScheme::Light),
             scheme_callbacks: Callbacks::new(),
             scheme_poll: RefCell::new(None),

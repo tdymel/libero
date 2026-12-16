@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use dioxus::html::point_interaction::PointerInteraction;
 use dioxus::prelude::{Callback, Event, MountedData, MouseData, PointerData};
 
 use super::{ElementApi, PressSubscription};
@@ -25,24 +26,24 @@ pub(crate) fn reads_click_targets() -> bool {
     cfg!(any(target_arch = "wasm32", feature = "native"))
 }
 
-/// Whether an inline box in a padded block takes the pointer. Blitz's hit test
-/// reaches one only when positioned with a positive `z-index` (889).
-pub(crate) fn hits_inline_boxes() -> bool {
+/// Whether a mouse drag's `event` shows its button let go unseen, off the window (2244): only
+/// Blitz misses that release. It clears a held finger's buttons when another lifts.
+pub(crate) fn released_unseen(event: &Event<PointerData>) -> bool {
+    cfg!(all(not(target_arch = "wasm32"), feature = "native"))
+        && event.data().pointer_type() == "mouse"
+        && event.data().held_buttons().is_empty()
+}
+
+/// Whether an inline flex box sits on its line's baseline. Blitz sets it on the line's
+/// bottom edge, a strut's depth lower (todo 3534).
+pub(crate) fn sits_on_baseline() -> bool {
     !cfg!(all(not(target_arch = "wasm32"), feature = "native"))
 }
 
-/// Where `set_pointer_capture` failed, hands `capture`'s drag the moves and the
-/// release of `event`'s pointer that land outside it, until that release; `oncancel` hears
-/// the OS revoking it.
-/// Only Blitz does, from `LiberoProvider`'s wrapper; elsewhere a no-op.
-pub(crate) fn follow_pointer(
-    event: &Event<PointerData>,
-    capture: &Rc<MountedData>,
-    onmove: Callback<Event<PointerData>>,
-    onup: Callback<Event<PointerData>>,
-    oncancel: Callback<Event<PointerData>>,
-) {
-    super::backend::follow_pointer(event, capture, onmove, onup, oncancel)
+/// Where `set_pointer_capture` failed, keeps `event`'s pointer on the pressed element until
+/// its release. Only a WebView needs it, whose handles reach no element.
+pub(crate) fn follow_pointer(event: &Event<PointerData>) {
+    super::backend::follow_pointer(event)
 }
 
 /// Calls `onrelease` once `pointer_id` lifts or cancels anywhere on the page, so a drag

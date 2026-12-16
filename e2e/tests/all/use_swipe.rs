@@ -464,8 +464,7 @@ e2e::scenario!(
     an_edge_swipe_yields_to_a_scrolled_inner_scroller_under_rtl,
     "/use-swipe/drawer-rtl",
     the_band_yields_under_rtl,
-    desktop: skip("1126: no touch input under Xvfb"),
-    native: skip("707: Blitz clamps an RTL scroller at 0, so its left overflow is out of reach")
+    desktop: skip("1126: no touch input under Xvfb")
 );
 e2e::scenario!(
     an_edge_swipe_yields_on_a_scroller_control,
@@ -477,6 +476,5 @@ e2e::scenario!(
     an_edge_swipe_yields_on_a_scroller_control_under_rtl,
     "/use-swipe/drawer-rtl",
     the_band_yields_on_a_scroller_control,
-    desktop: skip("1126: no touch input under Xvfb"),
-    native: skip("707: Blitz clamps an RTL scroller at 0, so its left overflow is out of reach")
+    desktop: skip("1126: no touch input under Xvfb")
 );

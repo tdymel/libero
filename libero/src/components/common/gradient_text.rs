@@ -1,14 +1,10 @@
 use crate::{
-    platform::clips_background_to_text,
     sx::{Sx, sx},
     theme::{GRADIENT_FROM, gradient_image},
 };
 
-/// The gradient through the glyphs. Blitz paints the whole box, so there it is the first stop.
+/// The gradient through the glyphs.
 pub(crate) fn gradient_text_sx() -> Sx {
-    if !clips_background_to_text() {
-        return sx().color(GRADIENT_FROM.value());
-    }
     sx().color("transparent")
         .background_image(gradient_image(None))
         .background_clip("text")

@@ -12,7 +12,7 @@ use crate::{
         layout::use_box,
     },
     hooks::{use_element, use_responsive, use_theme},
-    platform::{ElementApi, SCROLL_MARGIN_BOTTOM_VAR, blur_counts, mounted_by_selector},
+    platform::{ElementApi, SCROLL_MARGIN_BOTTOM_VAR, mounted_by_selector},
     sx::{StaticSx, Sx, ThemeAwareValue, sx},
     theme::Responsive,
     theme::Size,
@@ -430,10 +430,7 @@ pub fn CascaderDropdown<T: Options>(props: CascaderDropdownProps<T>) -> Element 
                     keys.handle(event);
                 })
                 // While searchable, focus moves to the search box, whose blur closes instead; unless a touch held it here.
-                .event("onfocusout", move |event: FocusEvent| {
-                    if !blur_counts(&event) {
-                        return;
-                    }
+                .event("onfocusout", move |_: FocusEvent| {
                     if !searchable {
                         combobox.close();
                     } else if hold.closes_on_blur() {

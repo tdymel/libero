@@ -511,8 +511,6 @@ pub fn TablePage() -> Element {
                 ])
                 .example("A stock list with `caption: \"Stock\"`, `row_detail` and `.row_header()` on the Name column. A screen reader announces the \"Stock\" table, reads \"Cherry\" with each cell of that row, and names the row's toggle \"Details for Cherry\".")
                 .limits([
-                    "On Blitz, once a `max_height` table's rows scroll, a click on a header's sort or menu button misses: Blitz hit-tests the header where it sat before the scroll. Tab to the button and press Enter instead.",
-                    "On Blitz, the same holds for a pinned column's cells once the table scrolls sideways. In a right-to-left page Blitz cannot scroll a wide table at all (todo 707), so pinning shows no effect there.",
                     "On Blitz, a `max_height` table's scrollbar is the native one and runs past the header too.",
                     "On Blitz, a `sticky_header` holds against the window and a `ScrollArea` as on the web, but whether a focus scroll leaves the focused cell clear of it is not checked: Blitz reports no `scroll-margin-top` back.",
                     "On Blitz, a `max_height` table with column groups keeps only its last header row in place; the group rows scroll away with the rows. The same holds for the `header_filters` row.",

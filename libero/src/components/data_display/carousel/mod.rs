@@ -346,24 +346,21 @@ pub fn Carousel(props: CarouselProps) -> Element {
     // A focusout is decided a task later: a focusin in between is a move within the
     // root, no new entry (2393, WebView 2664), on every platform that reports the pair.
     let moves = use_signal(|| 0u64);
-    let focus = use_focus_within(
-        move || vec![root_handle.mounted()],
-        move |change| {
-            let (mut focused, mut moves) = (state.focused, moves);
-            if change.within {
-                moves += 1;
-                focused.set(true);
-                return;
+    let focus = use_focus_within(move |change| {
+        let (mut focused, mut moves) = (state.focused, moves);
+        if change.within {
+            moves += 1;
+            focused.set(true);
+            return;
+        }
+        let seen = *moves.peek();
+        spawn(async move {
+            page_task().await;
+            if *moves.peek() == seen {
+                focused.set(false);
             }
-            let seen = *moves.peek();
-            spawn(async move {
-                page_task().await;
-                if *moves.peek() == seen {
-                    focused.set(false);
-                }
-            });
-        },
-    );
+        });
+    });
 
     let root = use_box()
         .framework_sx(&CAROUSEL_ROOT_SX)

@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::{
-    hooks::{ElementHandle, use_silent_focus_in, use_silent_focus_out_of},
-    platform::ElementApi,
-};
+use crate::{hooks::ElementHandle, platform::ElementApi};
 
 /// Closing a searchable list clears its query and refocuses the trigger, unless the
 /// search box's blur closed it: focus went elsewhere then (todo 1497).
@@ -118,8 +115,6 @@ impl TouchHold {
 pub(crate) struct FocusOpen {
     enabled: bool,
     open: Callback<()>,
-    /// Deduplicates a platform that fires both `focus` and a silent move.
-    focused: CopyValue<bool>,
     pressed: CopyValue<bool>,
     returning: CopyValue<bool>,
     was_open: CopyValue<bool>,
@@ -127,25 +122,19 @@ pub(crate) struct FocusOpen {
     from_chip: Option<CopyValue<bool>>,
 }
 
-/// Blitz's Tab fires no `focus`/`blur`, so the silent moves on `element` count too.
 pub(crate) fn use_focus_open(
     enabled: bool,
-    element: ElementHandle,
     open: Callback<()>,
     from_chip: Option<CopyValue<bool>>,
 ) -> FocusOpen {
-    let focus_open = FocusOpen {
+    FocusOpen {
         enabled,
         open,
         from_chip,
-        focused: use_hook(|| CopyValue::new(false)),
         pressed: use_hook(|| CopyValue::new(false)),
         returning: use_hook(|| CopyValue::new(false)),
         was_open: use_hook(|| CopyValue::new(false)),
-    };
-    use_silent_focus_in(element, move || focus_open.focus());
-    use_silent_focus_out_of(element, move || focus_open.blur());
-    focus_open
+    }
 }
 
 impl FocusOpen {
@@ -170,10 +159,7 @@ impl FocusOpen {
     }
 
     pub(crate) fn focus(self) {
-        let (mut focused, mut returning) = (self.focused, self.returning);
-        if std::mem::replace(&mut *focused.write(), true) {
-            return;
-        }
+        let mut returning = self.returning;
         let returned = std::mem::take(&mut *returning.write());
         let from_chip = self
             .from_chip
@@ -184,9 +170,7 @@ impl FocusOpen {
     }
 
     pub(crate) fn blur(self) {
-        let (mut focused, mut pressed, mut returning) =
-            (self.focused, self.pressed, self.returning);
-        focused.set(false);
+        let (mut pressed, mut returning) = (self.pressed, self.returning);
         pressed.set(false);
         // A touch close leaves focus on the trigger, so no focus event took the flag.
         returning.set(false);

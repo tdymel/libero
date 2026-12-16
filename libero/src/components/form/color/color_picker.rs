@@ -521,8 +521,6 @@ fn SwatchRow(props: SwatchRowProps) -> Element {
             return;
         }
         event.prevent_default();
-        // Blitz fires no focus event for a scripted `focus()`.
-        stop.set(Some(next));
         let swatch = id_selector(&format!("{}-{next}", id.peek()));
         match list.query_selector(&swatch) {
             Ok(swatch) => {

@@ -578,22 +578,17 @@ pub fn ColorField(props: ColorFieldProps) -> Element {
     };
     // Element 0 is the text input, 1 the dropdown; the box closes once focus
     // is in neither. Focus alone does not open it (WCAG 3.2.1): Arrow Down or a click does.
-    let focus = use_focus_within(
-        move || vec![anchor.mounted(), floating.mounted()],
-        move |change| {
-            picker_focus.track(change.element, change.within);
-            let mut opened = opened;
-            if let (0, false) = (change.element, change.within) {
+    let focus = use_focus_within(move |change| {
+        picker_focus.track(change.element, change.within);
+        match (change.element, change.within) {
+            (0, false) => {
                 let mut blurred = blurred;
                 blurred();
             }
-            match change.in_group {
-                Some(false) => opened.set(false),
-                None if change.element == 1 => settle(),
-                _ => {}
-            }
-        },
-    );
+            (1, false) => settle(),
+            _ => {}
+        }
+    });
 
     let text = draft().unwrap_or_else(|| value.to_format(format));
     let picker_text = text.clone();

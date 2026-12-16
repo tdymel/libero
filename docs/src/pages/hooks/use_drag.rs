@@ -20,7 +20,7 @@ pub fn UseDragPage() -> Element {
                 .example("A volume knob dragged with `use_drag`: the knob is also a focusable slider named \"Volume\", so a keyboard user turns it with the arrows, Home and End.")
                 .limits([
                     "The hook cancels the press's default, so natively, or to focus something other than the pressed tab stop, focus it in `onstart`.",
-                    "Blitz and a webview have no pointer capture: Blitz follows the pointer instead, and in a webview the drag stops once the pointer leaves the capture element.",
+                    "A webview has no pointer capture: there the drag stops once the pointer leaves the capture element.",
                 ]),
             lead: rsx! {
                 Text {

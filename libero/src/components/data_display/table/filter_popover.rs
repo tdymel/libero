@@ -32,7 +32,7 @@ use crate::{
     localization::TableLabels,
     platform::{
         ElementApi, PlatformError, focus_first_of, focus_lands_in, focus_tab_from, is_tab,
-        page_task, when_laid_out,
+        page_task,
     },
     sx::{StaticSx, sx},
     theme::{Size, SizeCss, Z_INDEX_POPOVER},
@@ -771,15 +771,11 @@ pub(super) fn FilteredButton(
             aria_haspopup: "dialog",
             aria_expanded: "{expanded}",
             onmounted: handle.mount(),
-            // Blitz focuses the button after the click and reports it at the
-            // poll's end, which would dismiss a panel or popover opened in it.
             onclick: move |_| match onopen {
-                Some(onopen) => when_laid_out(move || onopen.call(handle)),
+                Some(onopen) => onopen.call(handle),
                 None => {
                     opener.set(handle);
-                    when_laid_out(move || {
-                        open.toggle();
-                    })
+                    open.toggle();
                 }
             },
             Glyph { slot: IconSlot::Filter, icon: lucide::funnel::outlined }

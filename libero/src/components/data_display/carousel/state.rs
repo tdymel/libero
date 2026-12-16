@@ -620,7 +620,7 @@ pub(super) fn use_carousel_state(setup: CarouselSetup) -> CarouselState {
                 paused.set(true);
             }
         }
-        // Dropped after the entry above read it: Blitz brings a press's focus after its click (todo 2394).
+        // Dropped after the entry above read it (todo 2394).
         if released_now {
             released.set(false);
             pressing.set(false);

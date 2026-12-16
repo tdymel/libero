@@ -347,7 +347,6 @@ impl<T: Clone + 'static> RowContext<T> {
                 let (text, body) = match level.filter(|_| position == 0) {
                     Some(level) => {
                         let lead = self.node_lead(row, key, level);
-                        // Unpadded block: Blitz misses an inline box in the padded cell (hit.rs).
                         // A flex row, so wrapped text keeps the indent (todo 4665).
                         let body = rsx! {
                             div { "data-node-cell": true,

@@ -7,14 +7,14 @@ use crate::{
     components::{
         accessibility::VisuallyHidden,
         common::{
-            ClassList, Glyph, HtmlTag, Input, LogicalTextAlign, Orientation, Part, Rail, RailInset,
-            States, Variables, coarse_hit_area_sx, focus_ring_sx, inset_focus_ring_sx,
-            names_itself, on_ring_sx, parts_enum, reveal_inline, use_closing_focus, variables,
+            ClassList, Glyph, HtmlTag, Input, Orientation, Part, Rail, RailInset, States,
+            Variables, coarse_hit_area_sx, focus_ring_sx, inset_focus_ring_sx, names_itself,
+            on_ring_sx, parts_enum, reveal_inline, use_closing_focus, variables,
         },
         layout::{Collapse, use_box},
     },
     context::IconSlot,
-    hooks::{id_selector, use_content_changes, use_element, use_range_css, use_resize_fallback},
+    hooks::{id_selector, use_content_changes, use_element, use_range_css},
     platform::{ElementApi, fonts_ready, when_laid_out},
     str_enum::str_enum,
     sx::{FORCED_COLORS, StaticSx, Sx, sx},
@@ -148,7 +148,7 @@ static STEPPER_SX: StaticSx = StaticSx::new(|| {
         .font("inherit")
         .letter_spacing("inherit")
         .color("inherit")
-        .text_align_start()
+        .text_align("start")
         // Not `anywhere`: words stay whole down to the step's min-content, and the strip
         // scrolls before one splits (todo 2030); only a word wider than the strip breaks.
         .with("overflow-wrap", "break-word")
@@ -565,7 +565,6 @@ pub(crate) fn render_stepper(view: StepperView, root: String) -> Element {
             }
         });
     };
-    use_resize_fallback(strip, move |_| measure());
     // Anything that widens the strip without resizing the list box re-measures.
     let wording: Vec<(String, Option<String>)> = steps
         .iter()

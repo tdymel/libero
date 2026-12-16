@@ -1,6 +1,6 @@
 use crate::{
     components::{
-        common::{LogicalTextAlign, focus_ring_sx, ring_overlay_sx},
+        common::{focus_ring_sx, ring_overlay_sx},
         form::{drag_over_sx, field_control_sx, framed_remove_sx},
     },
     platform::draws_placeholders,
@@ -93,7 +93,7 @@ pub(super) static FILE_BROWSE_SX: StaticSx = StaticSx::new(|| {
         .flex("1 1 0")
         // Room to aim at beside a full row of chips.
         .min_width("2em")
-        .text_align_start()
+        .text_align("start")
         .cursor("pointer")
         .selector(
             "& [data-placeholder]",

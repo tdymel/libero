@@ -158,7 +158,7 @@ fn ToolbarEditorPage() -> Element {
     }
 }
 
-/// A button outside moves focus into the bar by script, which Blitz does with no `focusin` (1192).
+/// A button outside moves focus into the bar by script (1192).
 /// `#show` mounts `#zero` last but first in the bar: the arrows follow the DOM.
 #[component]
 fn ToolbarScriptFocusPage() -> Element {

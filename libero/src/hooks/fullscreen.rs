@@ -178,34 +178,31 @@ pub fn use_fullscreen(element: ElementHandle) -> FullscreenHandle {
     // A `focusin` in between only moved focus inside; a WebView's trails over
     // IPC, so there the page says where focus landed.
     let moves = use_signal(|| 0u64);
-    let focus = use_focus_within(
-        move || vec![element.mounted()],
-        move |change| {
-            let (mut moves, mut kept) = (moves, kept);
-            if change.within {
-                moves += 1;
-                return;
+    let focus = use_focus_within(move |change| {
+        let (mut moves, mut kept) = (moves, kept);
+        if change.within {
+            moves += 1;
+            return;
+        }
+        if *kept.peek() {
+            kept.set(false);
+        }
+        if !*drawn.peek() {
+            return;
+        }
+        let seen = *moves.peek();
+        let landed = focused_attribute(FULLSCREEN_ATTR);
+        spawn(async move {
+            next_task().await;
+            let left = match landed.await {
+                Ok(state) => state.is_none(),
+                Err(_) => *moves.peek() == seen,
+            };
+            if left && *drawn.peek() {
+                drawn.set(false);
             }
-            if *kept.peek() {
-                kept.set(false);
-            }
-            if !*drawn.peek() {
-                return;
-            }
-            let seen = *moves.peek();
-            let landed = focused_attribute(FULLSCREEN_ATTR);
-            spawn(async move {
-                next_task().await;
-                let left = match landed.await {
-                    Ok(state) => state.is_none(),
-                    Err(_) => *moves.peek() == seen,
-                };
-                if left && *drawn.peek() {
-                    drawn.set(false);
-                }
-            });
-        },
-    );
+        });
+    });
     let handle = FullscreenHandle {
         element,
         available: use_signal(|| false),

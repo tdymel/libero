@@ -75,7 +75,6 @@ mod scroll_lock;
 #[cfg(feature = "use-share")]
 mod share;
 #[cfg(feature = "use-element")]
-mod silent_focus;
 #[cfg(feature = "use-local-storage")]
 mod storage;
 mod stylesheet;
@@ -216,7 +215,6 @@ pub(crate) use scroll_lock::use_scroll_lock;
 #[cfg(feature = "use-share")]
 pub use share::{Share, use_share};
 #[cfg(feature = "use-element")]
-pub(crate) use silent_focus::{use_silent_focus_in, use_silent_focus_out, use_silent_focus_out_of};
 #[cfg(feature = "use-local-storage")]
 pub(crate) use storage::{LocalText, SessionText, local_text, session_text};
 #[cfg(feature = "use-local-storage")]

@@ -16,12 +16,11 @@ use crate::{
     context::IconSlot,
     hooks::{
         DragMove, DragOptions, DragStart, ElementHandle, use_drag, use_element, use_id,
-        use_localization, use_resize_fallback, use_silent_focus_in, use_theme,
+        use_localization, use_theme,
     },
     platform::{
-        ElementApi, PlatformError, element, focus_press_without_ring, is_measured_resize,
-        mounted_by_selector, nested_interactive_pointer, next_task, scroll, when_laid_out,
-        when_laid_out_retry,
+        ElementApi, PlatformError, element, focus_press_without_ring, mounted_by_selector,
+        nested_interactive_pointer, next_task, when_laid_out,
     },
     sx::{REDUCED_MOTION, StaticSx, Sx, ThemeAwareValue, sx},
     theme::{
@@ -77,42 +76,6 @@ impl ScrollerEdges {
             at_end: offset >= max - EDGE_TOLERANCE,
         }
     }
-}
-
-/// Measurements of no width asked again: Blitz may not have laid out a box
-/// mounted this frame.
-const UNLAID_TRIES: u8 = 3;
-
-/// Natively an effect runs before layout, with the document borrowed.
-fn measure_laid_out(
-    viewport: ElementHandle,
-    mut update: impl FnMut(ScrollerEdges) + Copy + 'static,
-    tries: u8,
-) {
-    when_laid_out(move || {
-        let (offset, content, size) = (
-            viewport.scroll_offset(),
-            viewport.scroll_size(),
-            viewport.dimensions(),
-        );
-        spawn(async move {
-            match (offset.await, content.await, size.await) {
-                (_, _, Ok(size)) if size.width <= 0.0 && tries > 0 => {
-                    when_laid_out_retry(UNLAID_TRIES - tries, move || {
-                        measure_laid_out(viewport, update, tries - 1)
-                    });
-                }
-                (Ok((x, _)), Ok(content), Ok(size)) => {
-                    update(ScrollerEdges::measure(
-                        inline_x(x),
-                        content.width,
-                        size.width,
-                    ));
-                }
-                _ => {}
-            }
-        });
-    });
 }
 
 /// Where one control press lands, clamped to the scrollable range.
@@ -556,51 +519,22 @@ pub fn Scroller(props: ScrollerProps) -> Element {
     let clear_focus = move || {
         spawn(async move {
             next_task().await;
-            // A pointer focus leaves the strip where the pointer put it.
-            let id = viewport_id.peek().clone();
-            if let Some(item) = find(
-                viewport,
-                ":focus-visible",
-                &format!("[id=\"{id}\"] :focus-visible"),
-            ) {
-                clear(item);
-            }
+            // After the focus scroll, which Blitz makes at the end of its poll.
+            when_laid_out(move || {
+                // A pointer focus leaves the strip where the pointer put it.
+                let id = viewport_id.peek().clone();
+                if let Some(item) = find(
+                    viewport,
+                    ":focus-visible",
+                    &format!("[id=\"{id}\"] :focus-visible"),
+                ) {
+                    clear(item);
+                }
+            });
         });
     };
-    // Blitz matches no `:focus-visible`; its silent move is a key's or a script's,
-    // and arrives outside the document's borrow, after the focus scroll.
-    use_silent_focus_in(viewport, move || {
-        if let Ok(item) = viewport.query_selector(":focus") {
-            clear(item);
-        }
-    });
-
-    // Blitz sends the strip no `resize` or `scroll` (todos 659, 677): measure on
-    // new content and platform scrolls until a real `resize` arrives.
-    let reported = use_signal(|| 0u64);
-    let mut platform_scroll = use_hook(|| {
-        CopyValue::new(
-            scroll().map(|api| api.on_scroll(Box::new(move || crate::utils::bump(reported)))),
-        )
-    });
-    let children = props.children.clone();
-    use_effect(use_reactive!(|children| {
-        let _ = (&children, reported());
-        if viewport.is_mounted() && platform_scroll.peek().is_some() {
-            measure_laid_out(viewport, update, UNLAID_TRIES);
-        }
-    }));
-
     // Also the mount-time measurement, via `ResizeObserver`'s initial observation.
-    // A measured resize (Blitz) says nothing about the strip's own events.
-    let resized = move |event: Event<ResizeData>| {
-        if platform_scroll.peek().is_some() && !is_measured_resize(&event.data()) {
-            platform_scroll.set(None);
-        }
-        measure();
-    };
-    let strip_content = use_element();
-    use_resize_fallback(strip_content, resized);
+    let resized = move |_: Event<ResizeData>| measure();
 
     // No `drag_handle_sx()`: its `touch-action: none` would stop touch scrolling.
     // Captured only past `DRAG_THRESHOLD`, or capture would swallow plain clicks.
@@ -697,7 +631,6 @@ pub fn Scroller(props: ScrollerProps) -> Element {
     let content = use_box()
         .framework_sx(&SCROLLER_CONTENT_SX)
         .prepare()
-        .element(&strip_content)
         .attr("data-slot", ScrollerPart::Content.slot())
         .event("onresize", resized)
         .render(HtmlTag::Div, Vec::new(), props.children)?;

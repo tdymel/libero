@@ -8,7 +8,7 @@ use crate::{
         accessibility::Announcer,
         overlay::{MenuEntry, MenuItem},
     },
-    hooks::{DragMove, DragOptions, DragStart, use_drag, use_element, use_resize_fallback},
+    hooks::{DragMove, DragOptions, DragStart, use_drag, use_element},
     localization::TableLabels,
     platform::ElementApi,
 };
@@ -233,7 +233,6 @@ pub(super) fn ResizeHandle(
             }
         }
     };
-    use_resize_fallback(cell, onresize.clone());
     let start_header = header.clone();
     let end_header = header.clone();
     // At once, not past a slop: the grip is too narrow to keep an uncaptured pointer.

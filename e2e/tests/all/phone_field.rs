@@ -86,7 +86,6 @@ e2e::scenario!(
     the_country_list_fits_a_viewport_the_keyboard_shrank,
     "/phone-field/low",
     room_below_the_picker,
-    native: skip("Blitz reports no window resize (todo 2129)"),
     desktop: skip("no soft keyboard, and wry's window is not resized here"),
     ios: skip("the simulator cannot shrink the viewport as a soft keyboard does")
 );
@@ -94,7 +93,6 @@ e2e::scenario!(
     a_picker_the_keyboard_covers_scrolls_back_with_its_list,
     "/phone-field/low",
     picker_covered,
-    native: skip("Blitz reports no window resize (todo 2129)"),
     android: skip("the keyboard's height is the device's: the first scenario covers it"),
     desktop: skip("no soft keyboard, and wry's window is not resized here"),
     ios: skip("the simulator cannot shrink the viewport as a soft keyboard does")

@@ -320,6 +320,11 @@ fn use_drag_inner(
         if event.pointer_id() != drag.pointer_id {
             return;
         }
+        if platform::released_unseen(&event) {
+            active.set(None);
+            dragging.set(false);
+            return onend.call(());
+        }
         onmove.call(DragMove {
             start: drag.start,
             client: client_point(&event),
@@ -342,7 +347,6 @@ fn use_drag_inner(
         }
     });
     let end = use_callback(move |event: Event<PointerData>| finish.call((event, false)));
-    let revoked = use_callback(move |event: Event<PointerData>| finish.call((event, true)));
 
     // Starts the drag `event`'s pointer went down for at `client`; `false` if
     // `onstart` cancelled it.
@@ -366,12 +370,9 @@ fn use_drag_inner(
             platform::focus_pressed(&event, &within);
         }
 
-        // Blitz has no capture and follows the pointer instead; where neither
-        // works, this costs out-of-element tracking, not the drag.
-        if capture.set_pointer_capture(event.pointer_id()).is_err()
-            && let Some(within) = capture.mounted()
-        {
-            platform::follow_pointer(&event, &within, track, end, revoked);
+        // Where neither works, this costs out-of-element tracking, not the drag.
+        if capture.set_pointer_capture(event.pointer_id()).is_err() {
+            platform::follow_pointer(&event);
         }
         // iOS WebKit at times sends the release past the capture (3603); after the handle's
         // own release this finds the drag over.

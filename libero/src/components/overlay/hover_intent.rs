@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::{
     hooks::{Scheduled, use_scheduled},
-    platform::{hits_inline_boxes, timer},
+    platform::{sits_on_baseline, timer},
     sx::{StaticSx, sx},
 };
 
@@ -13,14 +13,9 @@ pub(super) static TRIGGER_WRAPPER_SX: StaticSx = StaticSx::new(|| {
         .display("inline-block")
         .width("max-content")
         .max_width("100%");
-    // Blitz reaches an inline box in a padded block only as a z-indexed one. Its line
-    // box sat a flex trigger on its bottom edge, a strut's depth over it (todo 3534).
-    match hits_inline_boxes() {
+    match sits_on_baseline() {
         true => base,
-        false => base
-            .position("relative")
-            .z_index("1")
-            .selector("& > *", sx().vertical_align("top")),
+        false => base.selector("& > *", sx().vertical_align("top")),
     }
 });
 

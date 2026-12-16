@@ -9,7 +9,7 @@ use crate::{
         typography::{chord_kbd, chord_words},
     },
     context::ModalContext,
-    hooks::{Chord, current_localization, use_css, use_element, use_resize_fallback, use_theme},
+    hooks::{Chord, current_localization, use_css, use_element, use_theme},
     platform::{ElementApi, mod_is_meta},
     sx::{StaticSx, Sx, sx},
     theme::{Responsive, Size, responsive},
@@ -154,7 +154,6 @@ pub fn ShortcutHelp(props: ShortcutHelpProps) -> Element {
             }
         });
     };
-    use_resize_fallback(scroll_element, move |_| measure());
     // A capped box keeps its size when the list changes, so no resize fires.
     let shortcuts = props.shortcuts.clone();
     use_effect(use_reactive!(|shortcuts| {

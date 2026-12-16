@@ -25,7 +25,6 @@ pub fn UseSwipePage() -> Element {
                 .example("A photo strip that goes to the next photo on a left swipe: Previous and Next buttons do the same, and a status line says \"Photo 3 of 8\" after each move.")
                 .limits([
                     "Touch and pen only. On iOS and in a mobile browser tab the system or the browser owns the very screen edge; the edge swipe band starts past it, but its inset was measured on Android only.",
-                    "Blitz has no touch input, so the hooks are inert in native windows.",
                 ]),
             lead: rsx! {
                 Text {
