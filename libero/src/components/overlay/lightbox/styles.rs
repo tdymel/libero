@@ -148,16 +148,21 @@ pub(super) static LIGHTBOX_TOOLBAR_SX: StaticSx = StaticSx::new(|| {
         .margin_bottom("md")
 });
 
-// The one real text in the viewer, so it stays selectable.
+// The one real text in the viewer, so it stays selectable. Lifted, as the toolbar.
 pub(super) static LIGHTBOX_CAPTION_SX: StaticSx = StaticSx::new(|| {
-    sx().margin("0")
+    sx().position("relative")
+        .z_index("1")
+        .margin("0")
         .margin_top("sm")
         .text_align("center")
         .user_select("text")
 });
 
+// Lifted, as the toolbar.
 pub(super) static LIGHTBOX_THUMBNAILS_SX: StaticSx = StaticSx::new(|| {
-    sx().margin_top("sm")
+    sx().position("relative")
+        .z_index("1")
+        .margin_top("sm")
         .margin_left("auto")
         .margin_right("auto")
         .max_width(format!(

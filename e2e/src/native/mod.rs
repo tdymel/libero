@@ -318,38 +318,7 @@ fn client_rect(doc: &BaseDocument, id: NodeId) -> Option<(f64, f64, f64, f64)> {
     }
     let rect = doc.get_client_bounding_rect(id)?;
     let own = doc.get_node(id)?.scroll_offset();
-    let (x, y) = pinned_scroll(doc, id);
-    Some((
-        rect.x + own.x + x,
-        rect.y + own.y + y,
-        rect.width,
-        rect.height,
-    ))
-}
-
-/// The viewport scroll Blitz's client rect takes off a box in a `fixed` child
-/// of the root element, which Blitz paints unscrolled.
-fn pinned_scroll(doc: &BaseDocument, id: NodeId) -> (f64, f64) {
-    let root = doc.root_element().id;
-    let mut current = doc.get_node(id);
-    while let Some(node) = current {
-        let block = node.containing_block();
-        let fixed = node.primary_styles().is_some_and(|styles| {
-            styles.get_box().position == style::computed_values::position::T::Fixed
-        });
-        // libero's `sticky.rs` moved a z-indexed one back already.
-        let shifted = node.element_data().is_some_and(|data| {
-            data.attrs()
-                .iter()
-                .any(|attr| &*attr.name.local == "data-lsx-sticky-shift" && &*attr.value != "0 0")
-        });
-        if fixed && block == Some(root) && !shifted {
-            let scroll = doc.viewport_scroll();
-            return (scroll.x, scroll.y);
-        }
-        current = block.and_then(|id| doc.get_node(id));
-    }
-    (0.0, 0.0)
+    Some((rect.x + own.x, rect.y + own.y, rect.width, rect.height))
 }
 
 fn computed_value(doc: &BaseDocument, id: NodeId, property: &str) -> String {
@@ -461,9 +430,12 @@ fn transformed_rect(doc: &BaseDocument, node_id: NodeId) -> Option<(f64, f64, f6
     if !transformed {
         return None;
     }
-    let (scroll, pinned) = (doc.viewport_scroll(), pinned_scroll(doc, node_id));
-    let xs = corners.map(|(x, _)| x - scroll.x + pinned.0);
-    let ys = corners.map(|(_, y)| y - scroll.y + pinned.1);
+    let scroll = match doc.get_node(node_id)?.is_viewport_anchored() {
+        true => blitz_dom::Point::ZERO,
+        false => doc.viewport_scroll(),
+    };
+    let xs = corners.map(|(x, _)| x - scroll.x);
+    let ys = corners.map(|(_, y)| y - scroll.y);
     let min_x = xs.iter().copied().fold(f64::INFINITY, f64::min);
     let min_y = ys.iter().copied().fold(f64::INFINITY, f64::min);
     let max_x = xs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
@@ -1071,7 +1043,8 @@ impl Page {
                 .downcast_element()
                 .and_then(|data| data.inline_layout_data.as_ref())
             {
-                return inline.text.clone();
+                // Each inline box sits in the text as an object replacement character.
+                return inline.text.replace('\u{fffc}', "");
             }
             let layout = node.layout_children.borrow();
             queue.extend(layout.as_deref().unwrap_or(&node.children).iter().copied());

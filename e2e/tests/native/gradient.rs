@@ -1,5 +1,5 @@
 //! Gradient fills natively (todo 937): Blitz paints `linear-gradient`
-//! backgrounds, through a `var()` too, but not `background-clip: text`.
+//! backgrounds, through a `var()` too, and clips them to the glyphs.
 
 use dioxus::prelude::*;
 use e2e::native::{Page, mount};
@@ -43,12 +43,22 @@ fn a_linear_gradient_is_painted_in_srgb() {
     );
 }
 
-/// Blitz clips the image to the box, not the glyphs: the whole box paints.
 #[test]
-fn text_clip_paints_the_whole_box() {
+fn text_clip_paints_the_glyphs_alone() {
     let mut page = mount(app);
     page.settle();
-    assert_eq!(samples(&mut page, "#clip"), ["rgb(0, 0, 0)"; 3]);
+    let (left, top, width, height) = page.rect("#clip");
+    let points: Vec<(u32, u32)> = (left as u32..(left + width) as u32)
+        .flat_map(|x| (top as u32..(top + height) as u32).map(move |y| (x, y)))
+        .collect();
+    let painted = page.painted_pixels(&points);
+    let inked = painted.iter().filter(|px| px[0] < 128).count();
+    assert!(inked > 0, "no glyph drawn");
+    assert!(
+        inked < painted.len() / 4,
+        "{inked} of {} painted",
+        painted.len()
+    );
 }
 
 fn libero_app() -> Element {

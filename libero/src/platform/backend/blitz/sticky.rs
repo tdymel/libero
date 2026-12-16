@@ -1,6 +1,5 @@
 //! `position: sticky`, which Blitz lays out in flow, done by `transform` at each
-//! flush and scroll, and a z-indexed `fixed` box, which Blitz paints and hit-tests
-//! scrolled. The window size is polled in `resize.rs`: Blitz reports no resize.
+//! flush and scroll. The window size is polled in `resize.rs`: Blitz reports no resize.
 
 use std::cell::Cell;
 
@@ -8,12 +7,12 @@ use blitz_dom::{BaseDocument, QualName, ns};
 use dioxus_native_dom::NodeId;
 use style::computed_values::position::T as Position;
 use style::values::computed::{Length, LengthPercentage, position::Inset};
-use style::values::generics::position::{GenericInset, GenericZIndex};
+use style::values::generics::position::GenericInset;
 
 use super::{anchor, resize, resolved_style_value, run_or_defer, when_laid_out};
 
 /// The shift last written, `"x y"` in px, so an unchanged one writes nothing.
-pub(super) const SHIFT_ATTR: &str = "data-lsx-sticky-shift";
+const SHIFT_ATTR: &str = "data-lsx-sticky-shift";
 
 thread_local! {
     static ARMED: Cell<bool> = const { Cell::new(false) };
@@ -32,44 +31,25 @@ pub(super) fn sync_soon() {
     }));
 }
 
-/// Moves each sticky box to where its scroller's edges hold it, and each
-/// z-indexed `fixed` box back by the page's scroll.
+/// Moves each sticky box to where its scroller's edges hold it.
 pub(super) fn sync(doc: &mut BaseDocument) {
     // A box no longer placed (a breakpoint changed) is moved back too.
-    let root = doc.root_element().id;
     let mut boxes = Vec::new();
     doc.visit(|id, node| {
-        let position = node.primary_styles().and_then(|styles| {
-            match styles.get_box().position {
-                Position::Sticky => Some(Position::Sticky),
-                // Blitz hoists a non-zero `z-index` and cancels no scroll for it.
-                Position::Fixed
-                    if node.containing_block() == Some(root)
-                        && matches!(styles.get_position().z_index, GenericZIndex::Integer(z) if z != 0) =>
-                {
-                    Some(Position::Fixed)
-                }
-                _ => None,
-            }
-        });
+        let sticky = node
+            .primary_styles()
+            .is_some_and(|styles| styles.get_box().position == Position::Sticky);
         let moved = written(node).is_some_and(|shift| shift != [0.0; 2]);
-        if position.is_some() || moved {
-            boxes.push((id, position));
+        if sticky || moved {
+            boxes.push((id, sticky));
         }
     });
-    resize::watch_placed(
-        doc,
-        boxes
-            .iter()
-            .any(|&(_, position)| position == Some(Position::Sticky)),
-    );
-    let scroll = doc.viewport_scroll();
+    resize::watch_placed(doc, boxes.iter().any(|&(_, sticky)| sticky));
     let mut changes = Vec::new();
-    for (id, position) in boxes {
-        let shift = match position {
-            Some(Position::Sticky) => shift(doc, id),
-            Some(_) => pinned(doc, id, [scroll.x as f32, scroll.y as f32]),
-            None => Some([0.0; 2]),
+    for (id, sticky) in boxes {
+        let shift = match sticky {
+            true => shift(doc, id),
+            false => Some([0.0; 2]),
         };
         let (Some(shift), Some(node)) = (shift, doc.get_node(id)) else {
             continue;
@@ -94,15 +74,6 @@ pub(super) fn sync(doc: &mut BaseDocument) {
                 mutator.set_style_property(id, "transform", &format!("translate({x}px, {y}px)"))
             }
         }
-    }
-}
-
-/// A `fixed` box's shift, unless it has a transform of its own.
-fn pinned(doc: &BaseDocument, id: NodeId, scroll: [f32; 2]) -> Option<[f32; 2]> {
-    let ours = written(doc.get_node(id)?).is_some_and(|shift| shift != [0.0; 2]);
-    match ours || resolved_style_value(doc, id, "transform") == "none" {
-        true => Some(scroll),
-        false => Some([0.0; 2]),
     }
 }
 

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use blitz_dom::{
-    BaseDocument, QualName, local_name,
+    BaseDocument, QualName, ScrollBehavior, local_name,
     node::{ImageData, SpecialElementData},
     ns,
 };
@@ -264,8 +264,6 @@ impl ElementApi for BlitzElement {
         })
     }
 
-    /// Blitz only scrolls by a delta, so this reads the current offset first -
-    /// when the command runs, which may be after it was asked for.
     fn scroll_to(&self, x: f64, y: f64) -> Result<(), PlatformError> {
         if self
             .anchor
@@ -276,11 +274,7 @@ impl ElementApi for BlitzElement {
         }
         let node_id = self.node_id;
         self.command(move |doc| {
-            let Some(offset) = doc.get_node(node_id).map(|node| *node.scroll_offset()) else {
-                return;
-            };
-            // A wheel's sign: a positive delta scrolls towards the start.
-            doc.scroll_node_by(node_id, offset.x - x, offset.y - y);
+            doc.scroll_to(node_id, x, y, ScrollBehavior::Instant);
             notify_scroll();
         });
         Ok(())

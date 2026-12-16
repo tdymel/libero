@@ -3,13 +3,13 @@ use std::{
     time::Duration,
 };
 
-use blitz_dom::BaseDocument;
+use blitz_dom::{BaseDocument, ScrollBehavior};
 use dioxus::prelude::*;
 use dioxus_native_dom::{NodeHandle, NodeId};
 
 use super::{
-    BlitzElement, Doc, client_rect, doc, node_of, remember_document, resize, resolved_style_value,
-    sticky,
+    BlitzElement, Doc, FreeDoc, client_rect, doc, node_of, remember_document, resize,
+    resolved_style_value, sticky,
 };
 use crate::platform::{
     SCROLL_MARGIN_BOTTOM_VAR, SCROLL_MARGIN_VAR, SCROLL_PADDING_VARS, ScrollApi, ScrollSubscription,
@@ -61,6 +61,14 @@ impl Drop for BlitzScrollSubscription {
 pub(super) const LAYOUT_TRIES: u8 = 3;
 const LAYOUT_WAIT: Duration = Duration::from_millis(20);
 
+/// How far a scroller's offset goes on each axis.
+pub(in crate::platform::backend) fn scroll_range(mounted: &Rc<MountedData>) -> Option<(f64, f64)> {
+    let (anchor, node_id) = node_of(mounted)?;
+    let doc = anchor.free_doc()?;
+    let layout = doc.get_node(node_id)?.final_layout();
+    Some((layout.scroll_width().into(), layout.scroll_height().into()))
+}
+
 /// Every scroller round the node, on both axes, then the viewport (todo 2280).
 /// `None` for a node that is not Blitz's.
 pub(in crate::platform::backend) fn scroll_chain_into_view(
@@ -100,7 +108,7 @@ pub(super) fn show(anchor: NodeHandle, node_id: NodeId, tries: u8, chain: bool) 
         } else if let Some((scroller, delta)) = into_view(doc, node_id) {
             match scroller {
                 Some(scroller) => {
-                    doc.scroll_node_by(scroller, 0.0, -delta);
+                    doc.scroll_by(scroller, 0.0, delta, ScrollBehavior::Instant);
                 }
                 None => {
                     doc.scroll_viewport_by(0.0, -delta);
@@ -224,7 +232,7 @@ pub(in crate::platform::backend) fn reveal(doc: &mut BaseDocument, node_id: Node
             false => 0.0,
         };
         if dx != 0.0 || dy != 0.0 {
-            doc.scroll_node_by(id, -dx, -dy);
+            doc.scroll_by(id, dx, dy, ScrollBehavior::Instant);
             moved = true;
         }
     }

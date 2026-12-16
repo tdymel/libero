@@ -49,7 +49,9 @@ pub(super) use drag::follow_pointer;
 use drag::{followed, followed_cancel};
 use element::{BlitzElement, is_rendered, node_of};
 pub(super) use element::{element, element_contains, mounted_by_selector};
-pub(super) use focus::{focus_lands_in, input_serial, press_kept_focus, silent_focus};
+pub(super) use focus::{
+    focus_entered_from, focus_lands_in, input_serial, press_kept_focus, silent_focus,
+};
 pub(super) use focused::{arrow_target, caret_edges, focus_is_in, typing_target, watch_focus};
 use form::checked_attr;
 pub(super) use form::{activated_resetter, activated_submitter, form_values, implicit_submission};
@@ -68,11 +70,13 @@ use press::{
     BLANK_PRESS, HIT, PRESS, activated, focusable_ancestor, forget_press, pressed, tab_from_start,
 };
 pub(super) use press::{
-    click_stopped, focus_pressed, nested_interactive, refuses_edge_swipe, swipe_press,
+    after_press, click_stopped, focus_pressed, nested_interactive, refuses_edge_swipe, swipe_press,
 };
 pub(super) use resize::{on_content_change, on_intersection, on_resize, on_viewport_resize};
 use scroll::{LAYOUT_TRIES, notify_scroll, show};
-pub(super) use scroll::{reveal, scroll, scroll_chain_into_view, scroll_padding_properties};
+pub(super) use scroll::{
+    reveal, scroll, scroll_chain_into_view, scroll_padding_properties, scroll_range,
+};
 pub(super) use swallow::swallow_outside_clicks;
 
 use super::{INTERACTIVE, origin::Origin};

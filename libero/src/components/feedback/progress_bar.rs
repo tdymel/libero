@@ -160,7 +160,8 @@ static PROGRESS_BAR_FILL_SX: StaticSx = StaticSx::new(|| {
                 // amount unknown" in the full fill colour, so it keeps 3:1 (todo 2402).
                 .media(
                     REDUCED_MOTION,
-                    sx().transform("none")
+                    // Beats the sweep's last frame, which Blitz keeps after the animation ends.
+                    sx().transform("none !important")
                         .width("100%")
                         .mask_image(INDETERMINATE_STRIPES),
                 ),

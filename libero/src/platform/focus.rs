@@ -76,8 +76,8 @@ pub(crate) trait FocusMove {
 /// Dropping it stops the callbacks.
 pub(crate) trait SilentFocusSubscription {}
 
-/// `None` where every focus move fires its events (the web). Blitz fires none
-/// for Tab, Shift+Tab and libero's own `focus()`/`blur()`, and reports those.
+/// `None` where every focus move fires its events (the web). Blitz queues
+/// those of Tab and libero's own `focus()`/`blur()`, and reports such moves once revealed.
 pub(crate) fn silent_focus() -> Option<&'static dyn SilentFocusApi> {
     backend::silent_focus()
 }

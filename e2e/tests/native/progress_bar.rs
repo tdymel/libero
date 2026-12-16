@@ -42,3 +42,20 @@ fn the_reduced_motion_fill_is_striped_full_width() {
     );
     assert!(stripes > 40, "{stripes} colour changes along the bar");
 }
+
+/// The cancelled sweep must not leave its last frame on the fill.
+#[test]
+fn a_bar_that_learns_its_value_starts_at_the_edge() {
+    fn app() -> Element {
+        let mut value = use_signal(|| None::<f64>);
+        rsx! {
+            button { id: "still", onclick: move |_| value.set(Some(50.0)) }
+            ProgressBar { id: "bar", aria_label: "Loading", value: value() }
+        }
+    }
+    let mut page = mount(app);
+    page.click("#still");
+    page.advance(1.0);
+    let (bar, fill) = (page.rect(BAR), page.rect(FILL));
+    assert_eq!((fill.0, fill.2), (bar.0, bar.2 / 2.0));
+}

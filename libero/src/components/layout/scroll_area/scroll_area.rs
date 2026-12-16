@@ -119,10 +119,12 @@ static SCROLL_AREA_BASE_SX: StaticSx = StaticSx::new(|| {
             "static-skeleton",
             static_skeleton(&SCROLL_AREA_PITCH_VAR.value()),
         );
-    // A stacking context of its own, so it clips a z-indexed row natively too.
+    // A stacking context of its own, so it clips a z-indexed row natively too. Not positioned:
+    // Blitz would lift it past its parents, and its hit test ignores the clip, so rows scrolled
+    // out took the clicks above the area.
     let base = match clips_z_indexed() {
         true => base,
-        false => base.position("relative").z_index("0"),
+        false => base.isolation("isolate"),
     };
 
     ScrollbarSize::ALL.iter().fold(base, |acc, &size| {
@@ -360,8 +362,9 @@ base_props! {
 
 /// Position as a percent of each axis's scrollable range, plus that range
 /// in px - `(x%, y%, max_x, max_y)`.
-fn scroll_metrics(data: &ScrollData) -> (f64, f64, f64, f64) {
-    let (max_x, max_y) = scroll_range(data);
+fn scroll_metrics(data: &ScrollData, root: Option<ElementHandle>) -> (f64, f64, f64, f64) {
+    let mounted = root.and_then(|root| root.mounted());
+    let (max_x, max_y) = scroll_range(data, mounted.as_ref());
     let percent = |offset: f64, max: f64| if max > 0.0 { offset / max * 100.0 } else { 0.0 };
 
     (
@@ -694,8 +697,8 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
     // Read by the platform scroll report, outside any render.
     let mut reports_edges = use_hook(|| CopyValue::new(false));
     reports_edges.set(watches_edges);
-    // Blitz's `scroll_to` and scroll-into-view fire no `scroll` event: its
-    // platform scroll report stands in for them.
+    // Blitz queues the `scroll` of a `scroll_to` or scroll-into-view: its
+    // platform scroll report comes at once.
     let platform_scrolls = use_signal(|| 0u64);
     use_hook(|| {
         let api = scroll().filter(|_| !fires_scroll_on_scroll_to());
@@ -777,7 +780,7 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
             scrolled(ScrollPositionEvent::End(x_pct, y_pct));
         }
     };
-    // No `scrollend` natively: a quiet spell after the last scroll ends it.
+    // Natively `scrollend` follows every wheel tick: a quiet spell after the last scroll ends it.
     let mut quiet = use_signal(|| 0u64);
     let mut quiet_wait = use_hook(|| CopyValue::new(None::<Box<dyn TimerSubscription>>));
     let mut last_at = use_hook(|| CopyValue::new((0.0, 0.0)));
@@ -803,7 +806,7 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
         if own_bars {
             drawn_bars.scrolled(data);
         }
-        let (x_pct, y_pct, max_x, max_y) = scroll_metrics(data);
+        let (x_pct, y_pct, max_x, max_y) = scroll_metrics(data, Some(root));
         let known = geometry.peek().unwrap_or_default();
         geometry.set(Some(
             known.scrolled(data.scroll_top(), data.client_height() as f64),
@@ -859,7 +862,7 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
     let reported = reporter.peek().1.is_some();
 
     let onscrollend = move |event: Event<ScrollData>| {
-        let (x_pct, y_pct, ..) = scroll_metrics(&event.data());
+        let (x_pct, y_pct, ..) = scroll_metrics(&event.data(), Some(root));
         ended((x_pct, y_pct));
     };
 
@@ -928,7 +931,7 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
         true => Some(Box::new(move |data: &ScrollData, end: bool| {
             scroll_data(data);
             if end && onscroll_prop {
-                let (x_pct, y_pct, ..) = scroll_metrics(data);
+                let (x_pct, y_pct, ..) = scroll_metrics(data, Some(root));
                 ended((x_pct, y_pct));
             }
         })),
@@ -974,7 +977,8 @@ pub fn ScrollArea(mut props: ScrollAreaProps) -> Element {
         )
         .event(
             "onkeydown",
-            (!owned && !scrolls_on_keys()).then_some(move |event| scroll_on_key(root, event)),
+            (!owned && !scrolls_on_keys())
+                .then_some(move |event| scroll_on_key(root, scrollbars, event)),
         )
         .event("onresize", resized)
         .render(HtmlTag::Div, attributes, body)
@@ -1113,8 +1117,6 @@ mod tests {
         ));
     }
 
-    const NATIVE_RANGE: i32 = cfg!(all(not(target_arch = "wasm32"), feature = "native")) as i32;
-
     struct FakeScroll {
         top: f64,
         left: f64,
@@ -1132,12 +1134,11 @@ mod tests {
         fn scroll_left(&self) -> f64 {
             self.left
         }
-        // Blitz reports the range as `scroll_width`/`scroll_height`, the web the content's size.
         fn scroll_width(&self) -> i32 {
-            self.scroll.0 - NATIVE_RANGE * self.client.0
+            self.scroll.0
         }
         fn scroll_height(&self) -> i32 {
-            self.scroll.1 - NATIVE_RANGE * self.client.1
+            self.scroll.1
         }
         fn client_width(&self) -> i32 {
             self.client.0
@@ -1156,7 +1157,7 @@ mod tests {
             client: (100, 300),
         });
 
-        assert_eq!(scroll_metrics(&data), (25.0, 50.0, 200.0, 200.0));
+        assert_eq!(scroll_metrics(&data, None), (25.0, 50.0, 200.0, 200.0));
     }
 
     /// Under RTL `scrollLeft` runs negative; the percent still counts from the start.
@@ -1169,7 +1170,7 @@ mod tests {
             client: (100, 100),
         });
 
-        assert_eq!(scroll_metrics(&data).0, 25.0);
+        assert_eq!(scroll_metrics(&data, None).0, 25.0);
     }
 
     #[test]
@@ -1246,6 +1247,6 @@ mod tests {
             client: (100, 100),
         });
 
-        assert_eq!(scroll_metrics(&data), (0.0, 0.0, 0.0, 0.0));
+        assert_eq!(scroll_metrics(&data, None), (0.0, 0.0, 0.0, 0.0));
     }
 }

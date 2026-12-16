@@ -1,5 +1,5 @@
 //! An outside press's click swallowed (4839): no capture phase, so the wrapper's press decides
-//! and [`refused::release`](super::refused::release) prevents the release and holds focus (4931).
+//! and [`refused::release`](super::refused::release) refuses the click and holds focus (4931).
 
 use std::{
     cell::{Cell, RefCell},
@@ -83,6 +83,11 @@ pub(super) fn pressed() {
 pub(super) fn clear() {
     SWALLOWING.set(false);
     PENDING.take();
+}
+
+/// Whether the press under way loses its click.
+pub(super) fn pending() -> bool {
+    SWALLOWING.get()
 }
 
 /// Whether the press now released loses its click; asked once per release.

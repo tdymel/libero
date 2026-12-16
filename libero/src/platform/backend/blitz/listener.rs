@@ -7,8 +7,8 @@ use dioxus_native_dom::{NodeHandle, NodeId};
 
 use super::{
     BLANK_PRESS, HELD, HIT, PRESS, activate, defer, doc, focus, followed, followed_cancel,
-    forget_press, keyed, max_length, notify_scroll, placeholder, pressed, refused, removed, resize,
-    swallow, tab_from_start, wheel,
+    forget_press, keyed, max_length, notify_scroll, placeholder, press, pressed, refused, removed,
+    resize, swallow, tab_from_start, wheel,
 };
 
 /// Wraps the app, so a press's target is known until its click bubbled and keys
@@ -80,6 +80,7 @@ pub(in crate::platform::backend) fn Listener(children: Element) -> Element {
             onmousedown: |event| {
                 activate::pointer_seen();
                 focus::mouse_pressed(&event);
+                refused::mouse_pressed(&event);
             },
             onkeydown: |event| {
                 forget_press();
@@ -107,19 +108,24 @@ pub(in crate::platform::backend) fn Listener(children: Element) -> Element {
                 // A release off the app is never seen here; the next move is.
                 if event.held_buttons().is_empty() {
                     HELD.set(false);
+                    press::ended();
                 }
                 followed(&event, false);
             },
             onpointerup: move |event| {
                 activate::pointer_seen();
                 HELD.set(false);
+                press::ended();
                 followed(&event, true);
                 focus::released();
+                refused::swiped(&event);
                 refused::release(&event);
                 resize::pressed();
             },
+            onscrollend: |_| refused::drop_click(),
             onpointercancel: move |event| {
                 HELD.set(false);
+                press::ended();
                 followed_cancel(&event);
             },
             // A wheel bubbles where its scroll does not: see `BlitzScroll`.

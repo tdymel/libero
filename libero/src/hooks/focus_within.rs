@@ -54,14 +54,17 @@ impl FocusChange<'_> {
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct FocusWithin {
     current: CopyValue<Rc<Current>>,
+    /// Whether focus is in each element by the events so far. Written off the web only.
+    reported: CopyValue<Vec<bool>>,
 }
 
 impl FocusWithin {
     /// The `focusin` (or `focus`) listener of the group's element `element`.
     pub(crate) fn focusin(&self, element: usize) -> impl FnMut(Event<FocusData>) + 'static {
-        let current = self.current;
+        let focus = *self;
         move |event| {
-            let current = current.peek().clone();
+            focus.note(element, true);
+            let current = focus.current.peek().clone();
             (current.onchange)(FocusChange {
                 element,
                 within: true,
@@ -73,9 +76,10 @@ impl FocusWithin {
 
     /// The `focusout` (or `blur`) listener of the group's element `element`.
     pub(crate) fn focusout(&self, element: usize) -> impl FnMut(Event<FocusData>) + 'static {
-        let current = self.current;
+        let focus = *self;
         move |event| {
-            let current = current.peek().clone();
+            focus.note(element, false);
+            let current = focus.current.peek().clone();
             (current.onchange)(FocusChange {
                 element,
                 within: false,
@@ -83,6 +87,18 @@ impl FocusWithin {
                 source: Source::Event(&event),
             });
         }
+    }
+
+    fn note(&self, element: usize, within: bool) {
+        if silent_focus().is_none() {
+            return;
+        }
+        let mut reported = self.reported;
+        let mut reported = reported.write();
+        if reported.len() <= element {
+            reported.resize(element + 1, false);
+        }
+        reported[element] = within;
     }
 
     /// Replaces the group and `onchange`, as a render of the hook does.
@@ -100,8 +116,7 @@ impl FocusWithin {
 }
 
 /// Calls `onchange` as focus enters or leaves an element of `group`, also for a
-/// move that fires no focus event (libero's own `focus()`). Blitz's Tab reports
-/// through both, the same change twice.
+/// move no focus event reported (off a removed element on Blitz).
 pub(crate) fn use_focus_within(
     group: impl Fn() -> Vec<Option<Rc<MountedData>>> + 'static,
     onchange: impl Fn(FocusChange) + 'static,
@@ -113,25 +128,27 @@ pub(crate) fn use_focus_within(
                 onchange: Box::new(|_| {}),
             }))
         }),
+        reported: use_hook(|| CopyValue::new(Vec::new())),
     };
     focus.watch(group, onchange);
     // Fixed per build, so the hook order holds; the web pays no hook slot.
     if silent_focus().is_some() {
-        let current = focus.current;
         use_hook(|| {
-            let subscription: Option<Box<dyn SilentFocusSubscription>> = silent_focus()
-                .map(|api| api.on_move(Box::new(move |moved| report(current, moved))));
+            let subscription: Option<Box<dyn SilentFocusSubscription>> =
+                silent_focus().map(|api| api.on_move(Box::new(move |moved| report(focus, moved))));
             Rc::new(subscription)
         });
     }
     focus
 }
 
-/// One silent move, as the changes of each element it moved into or out of.
-fn report(current: CopyValue<Rc<Current>>, moved: &dyn FocusMove) {
-    let Ok(current) = current.try_peek().map(|current| current.clone()) else {
+/// One silent move, as the changes of each element it moved into or out of, less those
+/// the events reported.
+fn report(focus: FocusWithin, moved: &dyn FocusMove) {
+    let Ok(current) = focus.current.try_peek().map(|current| current.clone()) else {
         return;
     };
+    let reported = focus.reported.peek().clone();
     let held: Vec<(bool, bool)> = (current.group)()
         .iter()
         .map(|mounted| {
@@ -142,6 +159,10 @@ fn report(current: CopyValue<Rc<Current>>, moved: &dyn FocusMove) {
         .collect();
     let in_group = Some(held.iter().any(|&(_, is)| is));
     for (element, within) in changes(&held) {
+        if reported.get(element).copied().unwrap_or(false) == within {
+            continue;
+        }
+        focus.note(element, within);
         (current.onchange)(FocusChange {
             element,
             within,

@@ -14,8 +14,7 @@ pub(crate) async fn page_task() {
     super::backend::webview_next_task().await;
 }
 
-/// Runs `run` once the press under way, if any, has ended and its `click` has run; at once
-/// natively. A blur's reveal waits for it, or the error it shows moves the button pressed (4756).
+/// Runs `run` once the press under way, if any, has ended and its `click` has run. A blur's reveal waits for it, or the error it shows moves the button pressed (4756).
 pub(crate) fn after_press(run: impl FnOnce() + 'static) {
     #[cfg(target_arch = "wasm32")]
     dioxus::prelude::spawn(async move {
@@ -30,7 +29,7 @@ pub(crate) fn after_press(run: impl FnOnce() + 'static) {
         run();
     });
     #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    run();
+    super::backend::after_blitz_press(Box::new(run));
 }
 
 /// Starts tracking presses for [`after_press`], once per page; before the first press it waits on.

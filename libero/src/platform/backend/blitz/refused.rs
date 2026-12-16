@@ -4,23 +4,62 @@
 use std::cell::Cell;
 
 use blitz_dom::{BaseDocument, local_name};
+use blitz_traits::events::{BlitzScrollEvent, DomEvent, DomEventData, EventDispatchSource};
 use dioxus::prelude::*;
-use dioxus_native_dom::NodeId;
+use dioxus_native_dom::{NodeHandle, NodeId};
 
 use super::FreeDoc;
 use super::{
     BLANK_PRESS, activate, ancestors, anchor, defer, doc, focus, focusable_ancestor, forget_press,
-    is_rendered, swallow,
+    is_rendered, resolved_style_value, swallow, wheel,
 };
 
 thread_local! {
     /// The last press's page point. See [`release`].
     static PRESSED_AT: Cell<Option<(f64, f64)>> = const { Cell::new(None) };
+    /// Whether it was a finger's, on a box that takes no pan. See [`swiped`].
+    static UNPANNED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(super) fn pressed(event: &Event<PointerData>) {
     let point = event.page_coordinates();
     PRESSED_AT.set(Some((point.x, point.y)));
+    UNPANNED.set(event.pointer_type() == "touch" && unpanned(point.x, point.y).unwrap_or(false));
+}
+
+/// Whether `touch-action: none` holds at a page point, up to the nearest scroller.
+fn unpanned(x: f64, y: f64) -> Option<bool> {
+    let anchor = anchor()?;
+    let doc = anchor.free_doc()?;
+    let hit = doc.hit(x as f32, y as f32)?;
+    let scrolls = |id| {
+        [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)]
+            .iter()
+            .any(|&(dx, dy)| wheel::can_scroll(&doc, id, dx, dy))
+    };
+    for id in ancestors(&doc, hit.node_id) {
+        if resolved_style_value(&doc, id, "touch-action") == "none" {
+            return Some(true);
+        }
+        if scrolls(id) {
+            break;
+        }
+    }
+    Some(false)
+}
+
+/// A finger that moved where Blitz pans nothing still clicks and moves focus on its release;
+/// the web's does neither.
+pub(super) fn swiped(event: &Event<PointerData>) {
+    let point = event.page_coordinates();
+    let moved = PRESSED_AT
+        .get()
+        .is_some_and(|(x, y)| (point.x - x).abs() > 2.0 || (point.y - y).abs() > 2.0);
+    if UNPANNED.take() && moved {
+        event.prevent_default();
+        forget_press();
+        BLANK_PRESS.set(false);
+    }
 }
 
 pub(super) fn is_inert(doc: &BaseDocument, node_id: NodeId) -> bool {
@@ -68,8 +107,63 @@ pub(super) fn press_origin(doc: &BaseDocument, node_id: NodeId) -> Option<NodeId
     }
 }
 
-/// Prevents a release on a disabled control or under `inert`, or one whose click is
-/// [`swallow`]ed, within 2px of the press only: a prevented release would leave Blitz's drag running.
+/// Keeps Blitz from focusing what a refused or [`swallow`]ed press hit: it moves focus on the press.
+pub(super) fn mouse_pressed(event: &Event<MouseData>) {
+    let refused = || {
+        let anchor = anchor()?;
+        let doc = anchor.free_doc()?;
+        let point = event.page_coordinates();
+        let hit = doc.hit(point.x as f32, point.y as f32)?;
+        refusing(&doc, hit.node_id)
+    };
+    if swallow::pending() || refused().is_some() {
+        event.prevent_default();
+    }
+}
+
+/// Queues a `scrollend` on the wrapper, ahead of the click Blitz queues once this release is
+/// handled: a mouse's click comes after a prevented release too. See [`drop_click`].
+fn refuse_click(anchor: &NodeHandle, wrapper: NodeId) {
+    let mut doc = anchor.doc_mut();
+    let now = doc.frame_time();
+    let data = BlitzScrollEvent {
+        scroll_top: 0.0,
+        scroll_left: 0.0,
+        scroll_width: 0,
+        scroll_height: 0,
+        client_width: 0,
+        client_height: 0,
+    };
+    doc.queue_event(DomEvent::new(
+        wrapper,
+        DomEventData::ScrollEnd(data),
+        EventDispatchSource::Script,
+        now,
+    ));
+}
+
+/// The wrapper's `scrollend`, which only [`refuse_click`] sends: takes the waiting click back.
+pub(super) fn drop_click() {
+    let Some(anchor) = anchor() else {
+        return;
+    };
+    let mut doc = anchor.doc_mut();
+    let mut kept = Vec::new();
+    while let Some(event) = doc.pop_pending_event() {
+        if !matches!(
+            event.data,
+            DomEventData::Click(_) | DomEventData::ContextMenu(_)
+        ) {
+            kept.push(event);
+        }
+    }
+    for event in kept {
+        doc.queue_event(event);
+    }
+}
+
+/// Refuses the click of a release on a disabled control or under `inert`, or one whose click is
+/// [`swallow`]ed, within 2px of the press only.
 pub(super) fn release(event: &Event<PointerData>) {
     let swallowed = swallow::take();
     let point = event.page_coordinates();
@@ -95,6 +189,9 @@ pub(super) fn release(event: &Event<PointerData>) {
         (doc.get_focussed_node_id(), target)
     };
     event.prevent_default();
+    if let Some(wrapper) = wrapper {
+        refuse_click(&anchor, wrapper);
+    }
     forget_press();
     BLANK_PRESS.set(false);
     // A press that cancelled its `mousedown` keeps focus where it is, as does a swallowed one

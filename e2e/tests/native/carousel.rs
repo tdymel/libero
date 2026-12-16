@@ -142,7 +142,7 @@ fn a_released_drag_rests_on_the_nearest_slide() {
     );
 }
 
-/// Blitz fires no `scrollend` (todo 949): a wheeled strip stayed between two
+/// Blitz has no scroll snap (todo 949): a wheeled strip stayed between two
 /// slides and never told `onindexchange`.
 #[test]
 fn a_wheeled_strip_rests_on_a_slide_and_reports_it() {
@@ -257,6 +257,8 @@ fn a_press_released_off_the_toggle_leaves_the_next_entry_an_entry() {
         Some("false"),
         "the press clicked"
     );
+    // The press focused the toggle, as on the web.
+    page.click("#before");
 
     page.press(Key::Named(NamedKey::Tab));
     assert!(

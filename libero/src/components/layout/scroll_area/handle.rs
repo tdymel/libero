@@ -68,7 +68,7 @@ impl ScrollAreaHandle {
 }
 
 /// Whether an area with these `scrollbars` scrolls x and y.
-fn scrolls(axes: ScrollAxis) -> (bool, bool) {
+pub(super) fn scrolls(axes: ScrollAxis) -> (bool, bool) {
     match axes {
         ScrollAxis::Vertical => (false, true),
         ScrollAxis::Horizontal => (true, false),

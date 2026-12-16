@@ -318,6 +318,24 @@ pub(crate) fn observe_resize(
     }
 }
 
+/// See [`after_press`](crate::platform::after_press).
+#[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
+pub(crate) fn after_blitz_press(run: Box<dyn FnOnce()>) {
+    blitz::after_press(run);
+}
+
+/// Only Blitz, whose scroll event can't tell it - see
+/// [`scroll_range`](crate::platform::scroll_range).
+pub(crate) fn scroll_range(mounted: &Rc<MountedData>) -> Option<(f64, f64)> {
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
+    return blitz::scroll_range(mounted);
+    #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
+    {
+        let _ = mounted;
+        None
+    }
+}
+
 /// The web and a WebView use the browser's `scrollIntoView`, which moves every
 /// scroller up the chain on both axes; Blitz walks the same chain itself.
 pub(crate) fn scroll_chain_into_view(
@@ -1247,7 +1265,7 @@ pub(crate) fn padding_press(
     return None;
 }
 
-/// Only the web can see a focus event's `relatedTarget` - see
+/// The web reads the event's `relatedTarget`, Blitz the move libero armed - see
 /// [`focus_entered_from`](crate::platform::focus_entered_from).
 pub(crate) fn focus_entered_from(
     event: &Event<FocusData>,
@@ -1257,7 +1275,9 @@ pub(crate) fn focus_entered_from(
     let _ = (event, boundary);
     #[cfg(target_arch = "wasm32")]
     return web::focus_entered_from(event, boundary);
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
+    return blitz::focus_entered_from(boundary);
+    #[cfg(not(any(target_arch = "wasm32", feature = "native")))]
     return None;
 }
 

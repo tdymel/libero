@@ -3,9 +3,11 @@
 
 use dioxus::prelude::*;
 
+use super::handle::scrolls;
 use crate::{
     hooks::ElementHandle,
     platform::{ElementApi, arrow_target, key_taken, typing_target},
+    theme::ScrollAxis,
 };
 
 /// An arrow's step in px, as Chromium's.
@@ -39,9 +41,9 @@ fn key_move(key: &Key, shift: bool, on_area: bool, view_height: f64) -> Option<M
     })
 }
 
-/// Scrolls `root` on a key nothing nearer took. Taken here, so an outer area
+/// Scrolls `root` along `axis` on a key nothing nearer took. Taken here, so an outer area
 /// does not scroll too.
-pub(crate) fn scroll_on_key(root: ElementHandle, event: Event<KeyboardData>) {
+pub(crate) fn scroll_on_key(root: ElementHandle, axis: ScrollAxis, event: Event<KeyboardData>) {
     let modifiers = event.modifiers();
     if modifiers.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::META)
         || key_taken(&event)
@@ -71,8 +73,12 @@ pub(crate) fn scroll_on_key(root: ElementHandle, event: Event<KeyboardData>) {
         let (Ok(size), Ok(view), Ok((x, y))) = (size.await, view.await, offset.await) else {
             return;
         };
+        // `scroll_to` moves a hidden axis too.
+        let (scrolls_x, scrolls_y) = scrolls(axis);
+        let along = |scrolls: bool, by: f64| if scrolls { by } else { 0.0 };
         let (x, y) = match key_move(&key, shift, on_area, view.height) {
-            Some(Move::By(dx, dy)) => (x + dx, y + dy),
+            Some(Move::Top | Move::Bottom) if !scrolls_y => return,
+            Some(Move::By(dx, dy)) => (x + along(scrolls_x, dx), y + along(scrolls_y, dy)),
             Some(Move::Top) => (x, 0.0),
             Some(Move::Bottom) => (x, (size.height - view.height).max(0.0)),
             None => return,

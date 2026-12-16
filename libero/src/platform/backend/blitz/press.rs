@@ -1,10 +1,14 @@
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use blitz_dom::{BaseDocument, local_name};
 use dioxus::prelude::*;
 use dioxus_native_dom::{NodeHandle, NodeId};
 
 use super::FreeDoc;
+use super::deferred::{Deferred, in_origin, later};
 use super::{
     INTERACTIVE, activate, ancestors, anchor, doc, focus, refused, removed, resolved_style_value,
 };
@@ -14,6 +18,11 @@ thread_local! {
     /// A press whose focus move Blitz has not made yet: the focus owner at the
     /// press, and the focusable it hit. See [`Listener`].
     pub(super) static PRESS: Cell<Option<(Option<NodeId>, NodeId)>> = const { Cell::new(None) };
+
+    /// Whether a press is under way, until its click has run.
+    static PRESSING: Cell<bool> = const { Cell::new(false) };
+    /// What [`after_press`] runs then.
+    static AFTER: RefCell<Vec<Deferred>> = const { RefCell::new(Vec::new()) };
 
     /// A press that hit nothing focusable, until its click. See [`refocus_wrapper`].
     pub(super) static BLANK_PRESS: Cell<bool> = const { Cell::new(false) };
@@ -36,11 +45,32 @@ pub(super) fn activated(doc: &BaseDocument) -> Option<NodeId> {
     }
 }
 
+/// See [`after_press`](crate::platform::after_press): Blitz moves focus on the press.
+pub(in crate::platform::backend) fn after_press(run: Box<dyn FnOnce()>) {
+    match PRESSING.get() {
+        true => AFTER.with_borrow_mut(|after| after.push(in_origin(run))),
+        false => run(),
+    }
+}
+
+/// The press is released or given up: its click, if any, has run by the flush.
+pub(super) fn ended() {
+    if PRESSING.get() {
+        later(|| {
+            PRESSING.set(false);
+            for run in AFTER.take() {
+                run();
+            }
+        });
+    }
+}
+
 pub(super) fn pressed(event: &Event<PointerData>) {
     // Blitz hit-tests page points: a client point misses once the root scrolls.
     let point = event.page_coordinates();
     let wrapper = self::doc().and_then(|doc| doc.wrapper_id());
     HIT.set(None);
+    PRESSING.set(true);
     let press = anchor().and_then(|anchor| {
         let doc = anchor.free_doc()?;
         let hit = doc.hit(point.x as f32, point.y as f32)?.node_id;

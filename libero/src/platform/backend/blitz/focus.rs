@@ -1,6 +1,5 @@
-//! Focus moves Blitz makes without a focus event (libero's `focus()` and
-//! `blur()`), each checked at [`Outlet`]'s next flush. Tab too: Blitz fires its
-//! events, but handlers there miss `:focus-visible` and run before the reveal.
+//! Focus moves by libero's `focus()` and `blur()` and by Tab, each checked at [`Outlet`]'s
+//! next flush: Blitz's own events miss `:focus-visible` and run before the reveal.
 //!
 //! [`Outlet`]: super::Outlet
 
@@ -164,29 +163,38 @@ pub(super) fn keyed(event: &Event<KeyboardData>) {
     }
 }
 
-/// Tells every subscriber when focus is no longer where it was armed.
+/// Tells every subscriber when focus is no longer where it was armed, once Blitz has
+/// dispatched the move's own events: a poll later if they still wait.
 pub(super) fn check(doc: &Doc) {
     REQUESTED.set(None);
     let revealing = doc.focus.reveal.replace(false);
-    let Some(before) = doc.focus.before.take() else {
+    let Some(before) = doc.focus.before.get() else {
         return;
     };
     let Some(anchor) = doc.anchor() else {
         return;
     };
-    let Some(now) = anchor.free_doc().map(|doc| doc.get_focussed_node_id()) else {
+    let Some((now, waiting)) = anchor
+        .free_doc()
+        .map(|doc| (doc.get_focussed_node_id(), doc.has_pending_events()))
+    else {
         return;
     };
-    if now == before {
-        return;
-    }
     // Before the subscribers, which measure where it lands. `Outlet`'s mount
     // runs outside the document's borrow.
-    if let Some(now) = now.filter(|&id| revealing && Some(id) != doc.wrapper_id()) {
+    if let Some(now) = now.filter(|&id| now != before && revealing && Some(id) != doc.wrapper_id())
+    {
         let mut document = anchor.doc_mut();
         if now != document.root_element().id {
             reveal(&mut document, now);
         }
+    }
+    if waiting {
+        return flush_soon();
+    }
+    doc.focus.before.set(None);
+    if now == before {
+        return;
     }
     let moved = Moved {
         before,
@@ -195,6 +203,22 @@ pub(super) fn check(doc: &Doc) {
         anchor,
     };
     doc.focus.callbacks.each(|callback| callback(&moved));
+}
+
+/// [`FocusMove::entered_from`] during a move's own `focusin`, while it is armed.
+pub(in crate::platform::backend) fn focus_entered_from(
+    boundary: &str,
+) -> Option<Option<Box<dyn ElementApi>>> {
+    let doc = doc()?;
+    let anchor = doc.anchor()?;
+    let now = anchor.free_doc()?.get_focussed_node_id();
+    Moved {
+        before: doc.focus.before.get()?,
+        now,
+        wrapper: doc.wrapper_id(),
+        anchor,
+    }
+    .entered_from(boundary)
 }
 
 struct Moved {

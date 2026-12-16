@@ -25,7 +25,7 @@ use crate::{
     platform::{ElementApi, PlatformError, is_tab, next_task, scrolls_on_keys},
     sx::{Property, StaticSx, ThemeAwareValue, sx},
     theme::{
-        PAPER_BACKGROUND, PAPER_BORDER_COLOR, PaperDefaults, Responsive, Size, SizeCss,
+        PAPER_BACKGROUND, PAPER_BORDER_COLOR, PaperDefaults, Responsive, ScrollAxis, Size, SizeCss,
         Z_INDEX_POPOVER,
     },
     utils::warn,
@@ -482,7 +482,7 @@ pub fn HoverCard(props: HoverCardProps) -> Element {
                         onkeydown: move |event| {
                             card_tab(&event, anchor, floating);
                             if text_stop && !scrolls_on_keys() {
-                                scroll_on_key(text_stop_handle, event);
+                                scroll_on_key(text_stop_handle, ScrollAxis::Vertical, event);
                             }
                         },
                         {props.content}

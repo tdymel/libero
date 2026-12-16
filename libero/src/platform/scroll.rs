@@ -8,18 +8,16 @@ use super::{Dimensions, Read, backend};
 
 const NATIVE: bool = cfg!(all(not(target_arch = "wasm32"), feature = "native"));
 
-/// A scroll event's range per axis, `(max_x, max_y)` in px. Blitz reports the
-/// range itself as `scroll_width`/`scroll_height`, the web the content's size.
-pub(crate) fn scroll_range(data: &ScrollData) -> (f64, f64) {
-    let (width, height) = (data.scroll_width() as f64, data.scroll_height() as f64);
-    let (max_x, max_y) = match NATIVE {
-        true => (width, height),
-        false => (
-            width - data.client_width() as f64,
-            height - data.client_height() as f64,
-        ),
-    };
-    (max_x.max(0.0), max_y.max(0.0))
+/// A scroll event's range per axis, `(max_x, max_y)` in px. Blitz counts the borders into
+/// `client_width`/`client_height`, so there the scroller, `mounted`, answers.
+pub(crate) fn scroll_range(data: &ScrollData, mounted: Option<&Rc<MountedData>>) -> (f64, f64) {
+    if let Some(range) = mounted.and_then(backend::scroll_range) {
+        return range;
+    }
+    (
+        f64::from(data.scroll_width() - data.client_width()).max(0.0),
+        f64::from(data.scroll_height() - data.client_height()).max(0.0),
+    )
 }
 
 /// Whether a scroll container clips its z-indexed descendants. Blitz paints them
@@ -113,18 +111,18 @@ pub(crate) fn scrolls_on_keys() -> bool {
     !NATIVE
 }
 
-/// Whether a scroll container fires `scrollend`. Blitz does not (todo 949).
+/// Whether `scrollend` marks a scroll's end. Blitz fires one per wheel tick (todo 949).
 pub(crate) fn fires_scroll_end() -> bool {
     !NATIVE
 }
 
-/// Whether `scroll_to` and scroll-into-view fire a `scroll` event. Blitz's do
-/// not; there only [`scroll`] reports them.
+/// Whether `scroll_to` and scroll-into-view fire a `scroll` event in time. Blitz queues
+/// its own; there [`scroll`] reports them at once.
 pub(crate) fn fires_scroll_on_scroll_to() -> bool {
     !NATIVE
 }
 
-/// Where `scrollend` does not fire, how long a scroll stays quiet before it
+/// Where `scrollend` does not mark the end, how long a scroll stays quiet before it
 /// counts as ended: longer than the gap between two wheel ticks.
 pub(crate) const SCROLL_QUIET: Duration = Duration::from_millis(150);
 
