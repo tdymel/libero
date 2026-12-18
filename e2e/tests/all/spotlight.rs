@@ -367,8 +367,8 @@ fn a_pending_search_says_searching_not_nothing_found() {
     });
 }
 
-/// Todo 627: a narrowing query remounts the rows. Focus stays in the search
-/// box, and the highlight and `aria-activedescendant` land on the new row.
+/// A narrowing query keeps the rows it still needs. Focus stays in the search
+/// box, and the highlight and `aria-activedescendant` land on a live row.
 #[test]
 fn a_narrowing_query_keeps_the_highlight_on_a_live_row() {
     block_on(async {
@@ -399,7 +399,7 @@ fn a_narrowing_query_keeps_the_highlight_on_a_live_row() {
         .await;
         expect_active(page, &ids[0], "a narrowing query").await;
         keyboard::press(page, keyboard::ARROW_DOWN).await.unwrap();
-        expect_active(page, &ids[1], "ArrowDown after the rekey").await;
+        expect_active(page, &ids[1], "ArrowDown after narrowing").await;
 
         let _: bool = js(
             page,
@@ -414,10 +414,10 @@ fn a_narrowing_query_keeps_the_highlight_on_a_live_row() {
             .await
             .unwrap();
         expect_active(page, &ids[0], "narrowing again").await;
-        let remounted: bool = js(page, "!window.__row.isConnected").await;
-        assert!(remounted, "the narrowed list kept its old row");
+        let kept: bool = js(page, "window.__row.isConnected").await;
+        assert!(kept, "the narrowed list remounted its first row");
         keyboard::press(page, keyboard::ENTER).await.unwrap();
-        ran(page, "New file", "Enter on the remounted row").await;
+        ran(page, "New file", "Enter on the kept row").await;
 
         fixture.console.assert_clean("a narrowing query").unwrap();
         fixture.close().await.unwrap();
