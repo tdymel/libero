@@ -15,7 +15,7 @@ use super::{
 };
 
 thread_local! {
-    /// The last press's page point. See [`release`].
+    /// The last press's client point. See [`release`].
     static PRESSED_AT: Cell<Option<(f64, f64)>> = const { Cell::new(None) };
     /// Whether it was a finger's, on a box that takes no pan. See [`swiped`].
     static UNPANNED: Cell<bool> = const { Cell::new(false) };
@@ -25,12 +25,12 @@ thread_local! {
 
 pub(super) fn pressed(event: &Event<PointerData>) {
     KEPT.set(false);
-    let point = event.page_coordinates();
+    let point = event.client_coordinates();
     PRESSED_AT.set(Some((point.x, point.y)));
     UNPANNED.set(event.pointer_type() == "touch" && unpanned(point.x, point.y).unwrap_or(false));
 }
 
-/// Whether `touch-action: none` holds at a page point, up to the nearest scroller.
+/// Whether `touch-action: none` holds at a client point, up to the nearest scroller.
 fn unpanned(x: f64, y: f64) -> Option<bool> {
     let anchor = anchor()?;
     let doc = anchor.free_doc()?;
@@ -54,7 +54,7 @@ fn unpanned(x: f64, y: f64) -> Option<bool> {
 /// A finger that moved where Blitz pans nothing still clicks and moves focus on its release;
 /// the web's does neither.
 pub(super) fn swiped(event: &Event<PointerData>) {
-    let point = event.page_coordinates();
+    let point = event.client_coordinates();
     let moved = PRESSED_AT
         .get()
         .is_some_and(|(x, y)| (point.x - x).abs() > 2.0 || (point.y - y).abs() > 2.0);
@@ -116,7 +116,7 @@ pub(super) fn mouse_pressed(event: &Event<MouseData>) {
     let refused = || {
         let anchor = anchor()?;
         let doc = anchor.free_doc()?;
-        let point = event.page_coordinates();
+        let point = event.client_coordinates();
         let hit = doc.hit(point.x as f32, point.y as f32)?;
         refusing(&doc, hit.node_id)
     };
@@ -170,7 +170,7 @@ pub(super) fn drop_click() {
 /// [`swallow`]ed, within 2px of the press only.
 pub(super) fn release(event: &Event<PointerData>) {
     let swallowed = swallow::take();
-    let point = event.page_coordinates();
+    let point = event.client_coordinates();
     let still = PRESSED_AT
         .take()
         .is_some_and(|(x, y)| (point.x - x).abs() <= 2.0 && (point.y - y).abs() <= 2.0);

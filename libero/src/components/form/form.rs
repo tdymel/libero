@@ -339,24 +339,18 @@ pub fn Form<V: FormValue>(props: FormProps<V>) -> Element {
         }
     });
 
-    // Where the renderer fires no `submit`, its triggers run the same path, after the
-    // event's writes rendered: the web submits in a later task (a date Enter commits, 2329).
+    // Where a blur's writes may not have rendered yet, the form submits again once they have.
     let mut requested = use_signal(|| false);
+    let mut rendered = use_hook(|| CopyValue::new(false));
     use_effect(move || {
         if requested() {
             requested.set(false);
             platform::when_free(move || {
-                submit.call(platform::submit_event(form_element.mounted()));
+                rendered.set(true);
+                let _ = form_element.request_submit();
             });
         }
     });
-    let request = use_callback(move |()| requested.set(true));
-    // Nor a `reset` (5374): a reset button runs the handle's reset, as `onreset` below does.
-    let reset = use_callback(move |()| {
-        spawn(async move { handle.reset() });
-    });
-    let (submit_click, implicit_submit) =
-        platform::submit_listeners(move || form_element.mounted(), request, reset).unzip();
 
     let mut items = summary.visible(&scope);
     let hidden = props.summary == SummaryMode::Hidden;
@@ -444,7 +438,17 @@ pub fn Form<V: FormValue>(props: FormProps<V>) -> Element {
         .attr("id", id())
         .attr("novalidate", true)
         .attr("aria-busy", if submitting() { "true" } else { "false" })
-        .event("onsubmit", move |event: FormEvent| submit.call(event))
+        .event("onkeydown", move |event: KeyboardEvent| {
+            platform::submit_on_enter(&event, form_element.mounted())
+        })
+        .event("onsubmit", move |event: FormEvent| {
+            if platform::submits_unrendered() && !rendered.replace(false) {
+                event.prevent_default();
+                requested.set(true);
+                return;
+            }
+            submit.call(platform::with_all_values(event, form_element.mounted()))
+        })
         // A native reset button runs `FormHandle::reset` instead, so the value resets too (4254).
         // That fires its own reset, which goes through: the guard tells it apart. In a task:
         // Chrome ignores `form.reset()` inside a reset, so the text stayed (4310).
@@ -455,8 +459,6 @@ pub fn Form<V: FormValue>(props: FormProps<V>) -> Element {
             event.prevent_default();
             spawn(async move { handle.reset() });
         })
-        .event("onclick", submit_click)
-        .event("onkeydown", implicit_submit)
         .render(HtmlTag::Form, attributes, children)
 }
 

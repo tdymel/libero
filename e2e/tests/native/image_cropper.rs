@@ -72,3 +72,25 @@ fn the_overlay_shows_once_the_picture_is_measured() {
     );
     assert!(page.exists("[data-slot=box]"));
 }
+
+/// A cached picture fires `load` before its layout: the second cropper measures it all the same.
+#[test]
+fn a_cropper_on_a_cached_picture_shows_its_overlay() {
+    let mut page = mount(|| {
+        let mut again = use_signal(|| false);
+        rsx! {
+            div { style: "padding: 16px; width: 400px",
+                button { id: "again", onclick: move |_| again.set(true), "Again" }
+                img { id: "first", src: PICTURE }
+                if again() {
+                    ImageCropper { src: PICTURE, alt: "A blue picture" }
+                }
+            }
+        }
+    });
+    assert!(page.wait_for(|page| page.rect("#first").3 > 0.0));
+    page.click("#again");
+    let shown = page
+        .wait_for(|page| page.exists("[data-slot=image]") && !page.exists("[data-state~=loading]"));
+    assert!(shown, "the overlay stayed hidden:\n{}", page.tree());
+}

@@ -85,7 +85,7 @@ impl dioxus::html::HtmlEventConverter for TestConverter {
     fn convert_form_data(&self, _e: &PlatformEventData) -> dioxus::html::FormData {
         unimplemented!()
     }
-    fn convert_image_data(&self, _e: &PlatformEventData) -> dioxus::html::ImageData {
+    fn convert_load_data(&self, _e: &PlatformEventData) -> dioxus::html::LoadData {
         unimplemented!()
     }
     fn convert_media_data(&self, _e: &PlatformEventData) -> dioxus::html::MediaData {

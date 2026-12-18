@@ -1359,7 +1359,7 @@ mod tests {
         use dioxus::html::point_interaction::{
             InteractionElementOffset, InteractionLocation, ModifiersInteraction, PointerInteraction,
         };
-        use dioxus::html::{HasPointerData, PointerData};
+        use dioxus::html::{HasPointerData, PointerData, PointerId};
 
         use super::super::*;
         use crate::hooks::{held_measure, polling_tests};
@@ -1486,8 +1486,8 @@ mod tests {
             }
         }
         impl HasPointerData for Mouse {
-            fn pointer_id(&self) -> i32 {
-                1
+            fn pointer_id(&self) -> PointerId {
+                PointerId::from_raw(1)
             }
             fn width(&self) -> f64 {
                 1.0

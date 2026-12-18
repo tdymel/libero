@@ -1,5 +1,5 @@
-//! Todo 884: Blitz fires no `error` on an `<img>` that fails to fetch or
-//! decode, so `Avatar` keeps its fallback under the picture.
+//! Todo 884: an `<img>` that fails to fetch or decode fires `error`, and `Avatar`
+//! swaps in its fallback.
 
 use std::time::Duration;
 
@@ -32,7 +32,7 @@ fn a_failed_picture_shows_the_initials() {
     assert_eq!(page.text("#unfetched"), "GH");
 }
 
-/// A picture that loads covers the initials under it.
+/// A picture that loads stands in for the initials.
 #[test]
 fn a_loaded_picture_covers_the_initials() {
     let page = loaded();

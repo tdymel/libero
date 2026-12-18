@@ -1,3 +1,4 @@
+use dioxus::html::PointerId;
 use dioxus::prelude::{Event, PointerData, spawn};
 use serde_json::json;
 
@@ -158,7 +159,7 @@ pub(crate) fn follow_pointer(event: &Event<PointerData>) {
         return;
     }
     eval_with(
-        json!(event.pointer_id()),
+        json!(event.pointer_id().raw()),
         "const press = window.__lsxPressed?.get(data);
         const el = press?.[0];
         if (el?.isConnected && !el.hasPointerCapture(data)) {
@@ -169,14 +170,14 @@ pub(crate) fn follow_pointer(event: &Event<PointerData>) {
 
 /// Calls `onrelease` once `pointer_id` lifts or cancels anywhere on the page, at once if it
 /// already did: iOS WebKit at times sends a touch's release past its capture (3603).
-pub(crate) fn on_pointer_release(pointer_id: i32, onrelease: dioxus::prelude::Callback<()>) {
+pub(crate) fn on_pointer_release(pointer_id: PointerId, onrelease: dioxus::prelude::Callback<()>) {
     if !runs_scripts() {
         return;
     }
     // Parked, not `join`ed: a held drag can outlast `CHANNEL_HOLD_MS`.
     let slot = Slot::new();
     let script = eval_with(
-        json!(pointer_id),
+        json!(pointer_id.raw()),
         &format!(
             "await new Promise((done) => {{
                 if (window.__lsxPressed && !window.__lsxPressed.has(data)) return done();

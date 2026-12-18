@@ -84,7 +84,7 @@ fn limited(node: &Node) -> Option<(usize, &str, bool)> {
         .find(|attr| &*attr.name.local == "maxlength")
         .and_then(|attr| attr.value.trim().parse::<usize>().ok())?;
     let editor = &element.text_input_data()?.editor;
-    let collapsed = editor.raw_selection().text_range().is_empty();
+    let collapsed = editor.selection_range().is_empty();
     Some((limit, editor.raw_text(), collapsed))
 }
 

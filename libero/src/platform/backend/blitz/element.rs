@@ -6,13 +6,13 @@ use blitz_dom::{
     ns,
 };
 use blitz_traits::events::BlitzPointerId;
-use dioxus::prelude::*;
+use dioxus::{html::PointerId, prelude::*};
 use dioxus_native_dom::{NodeHandle, NodeId};
 
 use super::FreeDoc;
 use super::{
-    LAYOUT_TRIES, activate, ancestors, checked_attr, client_extent, client_rect, doc, focus,
-    notify_scroll, remember_document, resolved_style_value, run_or_defer, show,
+    LAYOUT_TRIES, activate, ancestors, client_extent, client_rect, doc, focus, notify_scroll,
+    remember_document, resolved_style_value, run_or_defer, show,
 };
 use crate::platform::{Dimensions, ElementApi, PlatformError, Read};
 
@@ -117,7 +117,7 @@ impl BlitzElement {
             .element_data()?
             .text_input_data()?
             .editor;
-        let at = end(editor.raw_selection().text_range());
+        let at = end(editor.selection_range().into());
         let units = editor.raw_text().get(..at)?.encode_utf16().count();
         u32::try_from(units).ok()
     }
@@ -293,43 +293,14 @@ impl ElementApi for BlitzElement {
         Err(PlatformError::Unsupported)
     }
 
-    /// Blitz has no form reset: each text control and box goes back to what
-    /// dioxus last wrote. A `<select>` never changes on input here.
+    /// Each text control and box goes back to what dioxus last wrote; Blitz tells no handler.
     fn reset(&self) -> Result<(), PlatformError> {
         let form = self.node_id;
-        self.command(move |doc| {
-            let Ok(controls) = doc.query_selector_all_in(form, "input, textarea") else {
-                return;
-            };
-            let defaults: Vec<_> = controls
-                .into_iter()
-                .filter_map(|id| {
-                    let node = doc.get_node(id)?;
-                    let element = node.element_data()?;
-                    if element.checkbox_input_checked().is_some() {
-                        let checked = checked_attr(element);
-                        return Some((id, local_name!("checked"), checked.to_string()));
-                    }
-                    element.text_input_data()?;
-                    let default = match &*element.name.local {
-                        "textarea" => node.text_content(),
-                        _ => element
-                            .attr(local_name!("value"))
-                            .unwrap_or_default()
-                            .to_string(),
-                    };
-                    Some((id, local_name!("value"), default))
-                })
-                .collect();
-            let mut mutator = doc.mutate();
-            for (id, name, default) in defaults {
-                mutator.set_attribute(id, QualName::new(None, ns!(), name), &default);
-            }
-        });
+        self.command(move |doc| doc.reset_form(form));
         Ok(())
     }
 
-    /// Through the `value` attribute, as [`reset`](Self::reset) writes it:
+    /// Through the `value` attribute:
     /// Blitz's text input follows it.
     fn set_value(&self, value: &str) -> Result<(), PlatformError> {
         let node_id = self.node_id;
@@ -404,7 +375,7 @@ impl ElementApi for BlitzElement {
         drop(doc);
         let node_id = self.node_id;
         self.command(move |doc| {
-            doc.with_text_input(node_id, |mut driver| driver.move_to_byte(byte))
+            doc.with_text_input(node_id, |mut driver| driver.select_byte_range(byte, byte))
         });
         Ok(())
     }
@@ -440,13 +411,14 @@ impl ElementApi for BlitzElement {
         Ok(node_id.map(|node_id| self.at(node_id)))
     }
 
-    /// Blitz fires no submit event from code.
     fn request_submit(&self) -> Result<(), PlatformError> {
-        Err(PlatformError::Unsupported)
+        super::form::submit(&self.anchor, self.node_id);
+        Ok(())
     }
 
-    fn set_pointer_capture(&self, pointer_id: i32) -> Result<(), PlatformError> {
-        let pointer_id = BlitzPointerId::from_i32(pointer_id).ok_or(PlatformError::NotFound)?;
+    fn set_pointer_capture(&self, pointer_id: PointerId) -> Result<(), PlatformError> {
+        let pointer_id =
+            BlitzPointerId::from_i32(pointer_id.raw()).ok_or(PlatformError::NotFound)?;
         let node_id = self.node_id;
         self.command(move |doc| {
             doc.set_pointer_capture(node_id, pointer_id);

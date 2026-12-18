@@ -244,6 +244,7 @@ impl NetProvider for DataUrls {
             .strip_prefix("data:")
             .and_then(|rest| rest.split_once(','))
         else {
+            handler.error(url.to_string(), "not a data: URL".to_string());
             return;
         };
         let bytes = match meta.ends_with(";base64") {
@@ -1284,9 +1285,8 @@ impl Page {
     /// Whether a pointer at `(x, y)` hits the first match or a descendant.
     pub fn hits_at(&self, selector: &str, x: f32, y: f32) -> bool {
         let target = self.node(selector);
-        let (left, top) = self.viewport_scroll();
         let doc = self.doc.inner.borrow();
-        let mut hit = doc.hit(x + left, y + top).map(|hit| hit.node_id);
+        let mut hit = doc.hit(x, y).map(|hit| hit.node_id);
         while let Some(id) = hit {
             if id == target {
                 return true;
@@ -1307,8 +1307,8 @@ impl Page {
         (scroll.x as f32, scroll.y as f32)
     }
 
-    /// A pointer at a viewport point. Blitz hit-tests the page point, so the
-    /// window's scroll is added, as the shell does (todo 655).
+    /// A pointer at a viewport point, its page point the window's scroll further,
+    /// as the shell sends it (todo 655).
     fn pointer(&self, x: f32, y: f32, down: bool) -> BlitzPointerEvent {
         let (left, top) = self.viewport_scroll();
         let mut event = pointer(x, y, down);

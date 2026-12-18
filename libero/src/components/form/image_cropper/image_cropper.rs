@@ -1,4 +1,4 @@
-use dioxus::prelude::*;
+use dioxus::{html::PointerId, prelude::*};
 use pictogram_core::Svg as SvgData;
 use pictogram_icons_lucide as lucide;
 
@@ -126,7 +126,7 @@ impl From<bool> for ImageCropperControls {
 /// The touches down on the box, for a two-finger pinch.
 #[derive(Clone, Copy, Default)]
 struct Touches {
-    points: [Option<(i32, DragPoint)>; 2],
+    points: [Option<(PointerId, DragPoint)>; 2],
     /// The box, the fingers' spread and midpoint when the second one went down.
     pinch: Option<(CropRect, f64, DragPoint)>,
     /// Set by a pinch: the first finger's drag moves nothing until it lifts.
@@ -152,7 +152,7 @@ impl Touches {
     }
 
     /// Moves a known touch, else takes a free slot; `false` for neither.
-    fn put(&mut self, id: i32, point: DragPoint) -> bool {
+    fn put(&mut self, id: PointerId, point: DragPoint) -> bool {
         let slot = match self
             .points
             .iter()
@@ -168,13 +168,13 @@ impl Touches {
         true
     }
 
-    fn knows(&self, id: i32) -> bool {
+    fn knows(&self, id: PointerId) -> bool {
         self.points
             .iter()
             .any(|p| p.is_some_and(|(at, _)| at == id))
     }
 
-    fn lift(&mut self, id: i32) {
+    fn lift(&mut self, id: PointerId) {
         for point in &mut self.points {
             if point.is_some_and(|(at, _)| at == id) {
                 *point = None;
@@ -799,13 +799,6 @@ pub fn ImageCropper(props: ImageCropperProps) -> Element {
     let mounted_src = own_src.clone();
     let probe = use_svg_probe(&own_src);
 
-    // Blitz fires no `load`: measure once laid out as well.
-    use_effect(move || {
-        if image.is_mounted() {
-            when_laid_out(move || measure.call(()));
-        }
-    });
-
     let focus_grip = use_callback({
         let touched = touched.clone();
         move |grabbed: Grip| {
@@ -1352,7 +1345,8 @@ pub fn ImageCropper(props: ImageCropperProps) -> Element {
                         });
                         mount_image(event);
                     },
-                    onload: move |_| measure.call(()),
+                    // Blitz fires a cached picture's `load` before its layout.
+                    onload: move |_| when_laid_out(move || measure.call(())),
                     onerror: move |_| fail.call(()),
                 }
                 if !failed() {

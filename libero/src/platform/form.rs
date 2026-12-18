@@ -13,60 +13,40 @@ pub(crate) fn lifts_legends() -> bool {
     backend::LIFTS_LEGENDS
 }
 
-/// `Form`'s `onclick` and `onkeydown` where the renderer fires no `submit` of
-/// its own (Blitz): a submit button's click and Enter in a text field `request`
-/// one, which the caller runs once the event's writes have rendered; a reset
-/// button's click calls `reset`. `None` where it does.
-pub(crate) fn submit_listeners(
-    form: impl Fn() -> Option<Rc<MountedData>> + Copy + 'static,
-    request: Callback<()>,
-    reset: Callback<()>,
-) -> Option<(
-    impl FnMut(MouseEvent) + 'static,
-    impl FnMut(KeyboardEvent) + 'static,
-)> {
-    backend::emulates_submit().then_some((
-        move |event: MouseEvent| {
-            if !event.default_action_enabled() {
-                return;
-            }
-            let form = form();
-            if submit_click(form.clone()) {
-                request.call(());
-            } else if form.is_some_and(|form| backend::activated_resetter(&form)) {
-                reset.call(());
-            }
-        },
-        move |event: KeyboardEvent| {
-            if implicit_submit(&event, form()) {
-                event.prevent_default();
-                request.call(());
-            }
-        },
-    ))
+/// A `submit` the renderer cannot send from code, for `Form`'s own handler. Carries no values.
+pub(crate) fn submit_event() -> FormEvent {
+    Event::new(Rc::new(FormData::new(Submitted(Vec::new()))), false)
 }
 
-/// Whether a click inside `form` activated one of its submit buttons.
-fn submit_click(form: Option<Rc<MountedData>>) -> bool {
-    form.is_some_and(|form| backend::activated_submitter(&form))
-}
-
-/// Enter in a field of `form` that submits it, by the web's implicit submission
-/// rules.
-fn implicit_submit(event: &Event<KeyboardData>, form: Option<Rc<MountedData>>) -> bool {
-    event.key() == Key::Named(NamedKey::Enter)
+/// Enter in a field of `form`, where the renderer's implicit submission is not the web's
+/// (Blitz): runs the web's and prevents the press.
+pub(crate) fn submit_on_enter(event: &KeyboardEvent, form: Option<Rc<MountedData>>) {
+    if event.key() == Key::Named(NamedKey::Enter)
         && event.default_action_enabled()
         && !event.is_composing()
-        && form.is_some_and(|form| backend::implicit_submission(&form))
+        && form.is_some_and(|form| backend::submit_on_enter(&form))
+    {
+        event.prevent_default();
+    }
 }
 
-/// The `submit` the renderer did not fire, for `Form`'s own handler. Carries
-/// the named controls' values where the renderer can read them.
-pub(crate) fn submit_event(form: Option<Rc<MountedData>>) -> FormEvent {
-    let values = form
-        .map(|form| backend::form_values(&form))
-        .unwrap_or_default();
-    Event::new(Rc::new(FormData::new(Submitted(values))), false)
+/// Whether a `submit` can come before the blur that preceded it has rendered: Blitz runs a
+/// finger's blur, click and submit in one go.
+pub(crate) const fn submits_unrendered() -> bool {
+    backend::SUBMITS_UNRENDERED
+}
+
+/// `event` with the values the renderer left out of it: Blitz posts no `<select>`.
+pub(crate) fn with_all_values(event: FormEvent, form: Option<Rc<MountedData>>) -> FormEvent {
+    let missing = form.map_or_else(Vec::new, |form| backend::select_values(&form));
+    if missing.is_empty() {
+        return event;
+    }
+    event.map(|data| {
+        let mut values = data.values();
+        values.extend(missing);
+        FormData::new(Submitted(values))
+    })
 }
 
 #[derive(Clone)]

@@ -5,7 +5,7 @@ use std::{
     task::Poll,
 };
 
-use dioxus::prelude::MountedData;
+use dioxus::{html::PointerId, prelude::MountedData};
 
 use super::{PlatformError, backend};
 
@@ -419,7 +419,7 @@ pub trait ElementApi {
 
     /// Routes further events from `pointer_id` here, so a drag keeps its
     /// `pointerup`. Released automatically.
-    fn set_pointer_capture(&self, pointer_id: i32) -> Result<(), PlatformError>;
+    fn set_pointer_capture(&self, pointer_id: PointerId) -> Result<(), PlatformError>;
 
     /// First descendant matching `selector`.
     fn query_selector(&self, selector: &str) -> Result<Box<dyn ElementApi>, PlatformError>;

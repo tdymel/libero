@@ -130,9 +130,7 @@ impl FormHandle {
         let control = self.control().ok_or(PlatformError::Unsupported)?;
         match self.element.request_submit() {
             Err(PlatformError::Unsupported) => {
-                control
-                    .submit
-                    .call(platform::submit_event(self.element.mounted()));
+                control.submit.call(platform::submit_event());
                 Ok(())
             }
             submitted => submitted,

@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use dioxus::prelude::*;
+use dioxus::{html::PointerId, prelude::*};
 use libero::{
     hooks::{EdgeSwipeOptions, ElementHandle, Swipe, use_direction, use_edge_swipe},
     platform::{ElementApi, document},
@@ -17,7 +17,7 @@ const HELD: Duration = Duration::from_millis(100);
 
 #[derive(Clone, Copy)]
 struct Press {
-    pointer_id: i32,
+    pointer_id: PointerId,
     start_x: f64,
     /// Inward travel so far, px.
     travel: f64,

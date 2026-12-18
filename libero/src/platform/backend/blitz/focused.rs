@@ -53,7 +53,7 @@ pub(in crate::platform::backend) fn caret_edges() -> Option<(bool, bool)> {
     let doc = anchor.free_doc()?;
     let node = doc.get_node(doc.get_focussed_node_id()?)?;
     let editor = &node.element_data()?.text_input_data()?.editor;
-    let range = editor.raw_selection().text_range();
+    let range = editor.selection_range();
     let collapsed = range.is_empty();
     Some((
         collapsed && range.start == 0,

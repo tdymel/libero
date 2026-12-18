@@ -325,7 +325,7 @@ mod tests {
         fn set_files(&self, _: &[dioxus::html::FileData]) -> Result<(), PlatformError> {
             Ok(())
         }
-        fn set_pointer_capture(&self, _: i32) -> Result<(), PlatformError> {
+        fn set_pointer_capture(&self, _: dioxus::html::PointerId) -> Result<(), PlatformError> {
             Ok(())
         }
         fn attribute(&self, name: &str) -> Result<Option<String>, PlatformError> {

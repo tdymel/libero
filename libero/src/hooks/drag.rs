@@ -1,6 +1,9 @@
 mod edge_scroll;
 
-use dioxus::{html::input_data::MouseButton, prelude::*};
+use dioxus::{
+    html::{PointerId, input_data::MouseButton},
+    prelude::*,
+};
 
 pub(crate) use edge_scroll::edge_scroll_step;
 
@@ -67,7 +70,7 @@ pub struct DragOptions {
 /// The one pointer a drag follows, and where it went down.
 #[derive(Clone, Copy, PartialEq)]
 struct ActiveDrag {
-    pointer_id: i32,
+    pointer_id: PointerId,
     start: DragPoint,
 }
 
@@ -255,12 +258,12 @@ impl Pending {
 
 thread_local! {
     /// The pointer a drag handle took at its press, for an ancestor's edge swipe (4741).
-    static CLAIMED: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+    static CLAIMED: std::cell::Cell<Option<PointerId>> = const { std::cell::Cell::new(None) };
 }
 
 /// Claims `pointer_id`'s press for the press's own dispatch only: a press released
 /// elsewhere or vetoed leaves no claim for a later press with that id (5008).
-pub(crate) fn claim_press(pointer_id: i32) {
+pub(crate) fn claim_press(pointer_id: PointerId) {
     CLAIMED.set(Some(pointer_id));
     // Tasks run after the dispatch, once every ancestor saw the press.
     dioxus::core::spawn_forever(async move { release_press_claim(pointer_id) });
@@ -268,11 +271,11 @@ pub(crate) fn claim_press(pointer_id: i32) {
 
 /// Whether a drag handle took `pointer_id`'s press; handles fire before the ancestors
 /// a press bubbles to. Takes the claim.
-pub(crate) fn take_press_claim(pointer_id: i32) -> bool {
+pub(crate) fn take_press_claim(pointer_id: PointerId) -> bool {
     CLAIMED.take() == Some(pointer_id)
 }
 
-fn release_press_claim(pointer_id: i32) {
+fn release_press_claim(pointer_id: PointerId) {
     if CLAIMED.get() == Some(pointer_id) {
         CLAIMED.set(None);
     }
@@ -618,7 +621,7 @@ mod tests {
         let start = DragPoint { x: 0.0, y: 0.0 };
         Pending {
             press: ActiveDrag {
-                pointer_id: 1,
+                pointer_id: PointerId::from_raw(1),
                 start,
             },
             grabs,
@@ -654,16 +657,16 @@ mod tests {
     fn a_press_claim_ends_with_its_dispatch() {
         let mut dom = VirtualDom::new(|| {
             use_hook(|| {
-                claim_press(7);
-                assert!(take_press_claim(7));
+                claim_press(PointerId::from_raw(7));
+                assert!(take_press_claim(PointerId::from_raw(7)));
                 // Released outside the capture element: no up clears it.
-                claim_press(8);
+                claim_press(PointerId::from_raw(8));
             });
             rsx! {}
         });
         dom.rebuild_in_place();
         dom.process_events();
-        assert!(!take_press_claim(8));
+        assert!(!take_press_claim(PointerId::from_raw(8)));
     }
 
     #[test]

@@ -1,5 +1,5 @@
-//! CSS transitions run natively, but Blitz sends no `transitionend`: an exit
-//! ends on `use_presence`'s own timer (todo 468 N6).
+//! CSS transitions run natively and fire `transitionend`, whose target nothing can read: an
+//! exit ends on `use_presence`'s own timer (todo 468 N6).
 
 use std::time::Duration;
 
@@ -132,7 +132,6 @@ fn fading_app() -> Element {
 }
 
 #[test]
-#[ignore = "needs Blitz: it runs the transition but dispatches no transitionend"]
 fn a_finished_transition_fires_transitionend() {
     let mut page = mount(fading_app);
     page.click("#toggle");
@@ -141,4 +140,31 @@ fn a_finished_transition_fires_transitionend() {
     }
     assert_eq!(page.computed("#box", "opacity"), "0");
     assert_eq!(ENDED.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
+fn fading_child_app() -> Element {
+    let mut open = use_signal(|| true);
+    rsx! {
+        button { id: "toggle", onclick: move |_| open.toggle(), "Toggle" }
+        Transition { open: open(),
+            div {
+                id: "content",
+                style: if open() { "opacity: 1; transition: opacity 0.05s" } else { "opacity: 0; transition: opacity 0.05s" },
+                "Details"
+            }
+        }
+    }
+}
+
+/// A child's fade of the same property ends first: it must not end the exit round it.
+#[test]
+fn a_childs_fade_does_not_end_the_exit() {
+    let mut page = mount(fading_child_app);
+    page.click("#toggle");
+    for _ in 0..4 {
+        page.advance(0.02);
+    }
+    assert!(page.exists("#content"), "the child's fade unmounted it");
+    let gone = page.wait_for(|page| !page.exists("#content"));
+    assert!(gone, "the exit timer never unmounted it");
 }

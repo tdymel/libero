@@ -127,7 +127,9 @@ pub(crate) use focus::{
     focus_press_without_ring, focus_pressed, focus_ring_shown, focus_selector_without_ring,
     focus_selectors, focus_visible, focus_without_ring, reads_dom_synchronously,
 };
-pub(crate) use form::{lifts_legends, submit_event, submit_listeners};
+pub(crate) use form::{
+    lifts_legends, submit_event, submit_on_enter, submits_unrendered, with_all_values,
+};
 pub(crate) use fullscreen::{FullscreenApi, FullscreenSubscription, fullscreen};
 pub(crate) use geolocation::{Fix, GeolocationSubscription, geolocation};
 pub use geolocation::{GeolocationError, GeolocationOptions, Position};
@@ -174,8 +176,7 @@ pub(crate) use media_query::hydrating;
 pub use media_query::{MediaQueryApi, MediaQuerySubscription, media_query};
 pub(crate) use motion::prefers_reduced_motion;
 pub(crate) use paint::{
-    clamps_lines, colors_form_controls, draws_backdrop_filter, fires_image_errors, fits_svg_images,
-    spaces_inline_boxes,
+    clamps_lines, colors_form_controls, draws_backdrop_filter, fits_svg_images, spaces_inline_boxes,
 };
 pub use permission::PermissionState;
 pub(crate) use permission::{PermissionKind, PermissionSubscription, permission};

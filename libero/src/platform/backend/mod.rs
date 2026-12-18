@@ -6,6 +6,7 @@
 
 use std::rc::Rc;
 
+use dioxus::html::PointerId;
 use dioxus::prelude::{
     Callback, Element, Event, FocusData, KeyboardData, MountedData, MouseData, PointerData,
     ResizeData, TransitionData,
@@ -350,8 +351,7 @@ pub(crate) fn scroll_chain_into_view(
     return mounted::MountedElement(mounted.clone()).scroll_into_view(smooth);
 }
 
-/// Only the web: Blitz fires no native `submit` or `reset` for a raw `<form>`,
-/// so an owner found there would promise what nothing delivers.
+/// Only the web finds the owner of a raw `<form>`'s field.
 pub(crate) fn on_form_reset(
     mounted: &Rc<MountedData>,
     on_reset: Box<dyn Fn()>,
@@ -592,10 +592,6 @@ pub(crate) const DRAWS_BACKDROP_FILTER: bool =
 
 /// Blitz draws every SVG `<img>` `contain`; see [`fits_svg_images`](crate::platform::fits_svg_images).
 pub(crate) const FITS_SVG_IMAGES: bool =
-    !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
-
-/// Blitz's `NetHandler` has no failure path; see [`fires_image_errors`](crate::platform::fires_image_errors).
-pub(crate) const FIRES_IMAGE_ERRORS: bool =
     !cfg!(all(not(target_arch = "wasm32"), feature = "native"));
 
 /// Blitz draws no `placeholder`; see [`draws_placeholders`](crate::platform::draws_placeholders).
@@ -855,7 +851,7 @@ pub(crate) fn transition_from_descendant(event: &Event<TransitionData>) -> bool 
     #[cfg(target_arch = "wasm32")]
     return web::transition_from_descendant(event);
     #[cfg(not(target_arch = "wasm32"))]
-    return false;
+    return cfg!(feature = "native");
 }
 
 /// Only the web can say - see [`focus_visible`](crate::platform::focus_visible).
@@ -1161,7 +1157,7 @@ pub(crate) fn follow_pointer(event: &Event<PointerData>) {
 
 /// Only a WebView watches the page for it - see
 /// [`on_pointer_release`](crate::platform::on_pointer_release).
-pub(crate) fn on_pointer_release(pointer_id: i32, onrelease: Callback<()>) {
+pub(crate) fn on_pointer_release(pointer_id: PointerId, onrelease: Callback<()>) {
     #[cfg(all(not(target_arch = "wasm32"), not(feature = "native")))]
     webview::on_pointer_release(pointer_id, onrelease);
     #[cfg(any(target_arch = "wasm32", feature = "native"))]
@@ -1297,44 +1293,27 @@ pub(crate) fn focus_selector_without_ring(selector: &str) -> bool {
     return false;
 }
 
-/// Only Blitz fires no `submit` - see
-/// `emulates_submit` in `platform`.
-pub(crate) fn emulates_submit() -> bool {
-    cfg!(all(not(target_arch = "wasm32"), feature = "native"))
-}
-
-pub(crate) fn activated_submitter(form: &Rc<MountedData>) -> bool {
+/// Only Blitz needs both - see [`submit_on_enter`](crate::platform::submit_on_enter) and
+/// [`submits_unrendered`](crate::platform::submits_unrendered).
+pub(crate) fn submit_on_enter(form: &Rc<MountedData>) -> bool {
     #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
     let _ = form;
     #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    return blitz::activated_submitter(form);
+    return blitz::submit_on_enter(form);
     #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
     return false;
 }
 
-pub(crate) fn activated_resetter(form: &Rc<MountedData>) -> bool {
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
-    let _ = form;
-    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    return blitz::activated_resetter(form);
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
-    return false;
-}
+pub(crate) const SUBMITS_UNRENDERED: bool =
+    cfg!(all(not(target_arch = "wasm32"), feature = "native"));
 
-pub(crate) fn implicit_submission(form: &Rc<MountedData>) -> bool {
+/// Only Blitz leaves a `<select>` out of a submit - see
+/// [`with_all_values`](crate::platform::with_all_values).
+pub(crate) fn select_values(form: &Rc<MountedData>) -> Vec<(String, dioxus::html::FormValue)> {
     #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
     let _ = form;
     #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    return blitz::implicit_submission(form);
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
-    return false;
-}
-
-pub(crate) fn form_values(form: &Rc<MountedData>) -> Vec<(String, dioxus::html::FormValue)> {
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
-    let _ = form;
-    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
-    return blitz::form_values(form);
+    return blitz::select_values(form);
     #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
     return Vec::new();
 }

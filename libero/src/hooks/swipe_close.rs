@@ -1,7 +1,7 @@
 use std::cell::Cell;
 
 use dioxus::core::{Attribute, AttributeValue};
-use dioxus::prelude::*;
+use dioxus::{html::PointerId, prelude::*};
 
 use crate::{
     hooks::{
@@ -78,18 +78,21 @@ fn swiped_off(dx: f64, dy: f64) -> bool {
 enum Press {
     /// Not yet past the slop; `grip` when it pressed the strip.
     Wait {
-        pointer_id: i32,
+        pointer_id: PointerId,
         start: DragPoint,
         grip: bool,
     },
     /// A scroller under it scrolls; it hands over back at the top, still moving down.
-    Scroll { pointer_id: i32, last_y: f64 },
+    Scroll { pointer_id: PointerId, last_y: f64 },
     /// The box follows from `base`.
-    Drag { pointer_id: i32, base: DragPoint },
+    Drag {
+        pointer_id: PointerId,
+        base: DragPoint,
+    },
 }
 
 impl Press {
-    fn pointer_id(self) -> i32 {
+    fn pointer_id(self) -> PointerId {
         match self {
             Press::Wait { pointer_id, .. }
             | Press::Scroll { pointer_id, .. }
@@ -164,7 +167,7 @@ pub(crate) fn use_swipe_close(
     let mut drag = use_signal(|| SwipeDrag::Rest);
     let mut last = use_hook(|| CopyValue::new(DragPoint { x: 0.0, y: 0.0 }));
     let mark = use_hook(|| NEXT_MARK.replace(NEXT_MARK.get() + 1));
-    // Blitz fires no `transitionend`: a timer closes once the slide is over.
+    // A timer, not `transitionend`, which a cancelled slide never sends.
     let slid = use_scheduled(move |_| {
         drag.set(SwipeDrag::Rest);
         onclose.call(());
@@ -221,7 +224,7 @@ pub(crate) fn use_swipe_close(
 
     // Blitz, and a pen on the strip elsewhere (one firing no touch events): the box's pointer listeners.
     let mut press = use_hook(|| CopyValue::new(None::<Press>));
-    let mut gripped = use_hook(|| CopyValue::new(None::<i32>));
+    let mut gripped = use_hook(|| CopyValue::new(None::<PointerId>));
     let release = use_callback(move |(event, ended): (PointerEvent, bool)| {
         let Some(current) = *press.peek() else {
             return;
@@ -361,7 +364,7 @@ mod tests {
 
     fn wait(grip: bool) -> Press {
         Press::Wait {
-            pointer_id: 1,
+            pointer_id: PointerId::from_raw(1),
             start: START,
             grip,
         }
@@ -380,7 +383,7 @@ mod tests {
         assert_eq!(
             wait(false).step(at(101.0, 106.0), || false),
             Some(Press::Drag {
-                pointer_id: 1,
+                pointer_id: PointerId::from_raw(1),
                 base: START
             })
         );
@@ -394,7 +397,7 @@ mod tests {
         assert_eq!(
             scrolling,
             Some(Press::Scroll {
-                pointer_id: 1,
+                pointer_id: PointerId::from_raw(1),
                 last_y: 106.0
             })
         );
@@ -402,14 +405,14 @@ mod tests {
         assert_eq!(
             still,
             Some(Press::Scroll {
-                pointer_id: 1,
+                pointer_id: PointerId::from_raw(1),
                 last_y: 120.0
             })
         );
         assert_eq!(
             still.and_then(|press| press.step(at(100.0, 130.0), || false)),
             Some(Press::Drag {
-                pointer_id: 1,
+                pointer_id: PointerId::from_raw(1),
                 base: at(100.0, 120.0)
             })
         );

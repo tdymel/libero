@@ -19,7 +19,7 @@ use dioxus::{
 use dioxus_native_dom::{NodeHandle, NodeId};
 
 use super::FreeDoc;
-use super::{anchor, defer, focus, later, run_or_defer};
+use super::{anchor, defer, focus, form, later, run_or_defer};
 use crate::platform::keyboard::takes_typing;
 
 thread_local! {
@@ -86,6 +86,9 @@ fn blitz_acts(doc: &BaseDocument, target: NodeId) -> bool {
         let acts = element.attr(local_name!("disabled")).is_some()
             || element.text_input_data().is_some()
             || match &*element.name.local {
+                "input" | "button" if element.is_submit_button() || element.is_reset_button() => {
+                    form::owning_form(doc, node.id).is_some()
+                }
                 "input" => matches!(kind, Some("checkbox" | "radio")),
                 "summary" => node
                     .parent

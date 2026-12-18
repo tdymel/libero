@@ -34,16 +34,6 @@ thread_local! {
     pub(super) static HIT: Cell<Option<NodeId>> = const { Cell::new(None) };
 }
 
-/// The node a click just activated: the press's target, or for a key the
-/// focused node. `None` after a press on nothing focusable.
-pub(super) fn activated(doc: &BaseDocument) -> Option<NodeId> {
-    match PRESS.get() {
-        Some(target) => Some(target),
-        None if BLANK_PRESS.get() => None,
-        None => doc.get_focussed_node_id(),
-    }
-}
-
 /// See [`after_press`](crate::platform::after_press): Blitz moves focus on the press.
 pub(in crate::platform::backend) fn after_press(run: Box<dyn FnOnce()>) {
     match PRESSING.get() {
@@ -65,8 +55,7 @@ pub(super) fn ended() {
 }
 
 pub(super) fn pressed(event: &Event<PointerData>) {
-    // Blitz hit-tests page points: a client point misses once the root scrolls.
-    let point = event.page_coordinates();
+    let point = event.client_coordinates();
     let wrapper = self::doc().and_then(|doc| doc.wrapper_id());
     HIT.set(None);
     PRESSING.set(true);
@@ -128,7 +117,7 @@ pub(in crate::platform::backend) fn refuses_edge_swipe(
     event: &Event<PointerData>,
     left: bool,
 ) -> bool {
-    let point = event.page_coordinates();
+    let point = event.client_coordinates();
     let Some(anchor) = anchor() else {
         return false;
     };
@@ -169,7 +158,7 @@ pub(in crate::platform::backend) fn refuses_edge_swipe(
 
 /// The script's walk (`SHEET_PAN_JS`): from the hit up to the box marked `id`.
 pub(in crate::platform::backend) fn swipe_press(event: &Event<PointerData>, id: u64) -> SwipePress {
-    let point = event.page_coordinates();
+    let point = event.client_coordinates();
     let read = || -> Option<SwipePress> {
         let anchor = anchor()?;
         let doc = anchor.free_doc()?;
@@ -283,7 +272,7 @@ pub(in crate::platform::backend) fn focus_pressed(
     let Some(handle) = within.downcast::<NodeHandle>() else {
         return;
     };
-    let point = event.page_coordinates();
+    let point = event.client_coordinates();
     let Some(doc) = handle.free_doc() else {
         return;
     };

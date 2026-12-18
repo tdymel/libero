@@ -9,7 +9,7 @@ use dioxus::html::input_data::{MouseButton, MouseButtonSet};
 use dioxus::html::point_interaction::{
     InteractionElementOffset, InteractionLocation, ModifiersInteraction, PointerInteraction,
 };
-use dioxus::html::{HasPointerData, MouseData, PointerData};
+use dioxus::html::{HasPointerData, MouseData, PointerData, PointerId};
 use dioxus::prelude::*;
 
 use super::polling_tests::{self, elapse, pump, pump_until};
@@ -58,7 +58,7 @@ fn fired() -> u32 {
 
 #[derive(Clone, Copy)]
 struct Fake {
-    id: i32,
+    id: PointerId,
     primary: bool,
     x: f64,
     y: f64,
@@ -66,7 +66,7 @@ struct Fake {
 
 fn at(x: f64, y: f64) -> Fake {
     Fake {
-        id: 1,
+        id: PointerId::from_raw(1),
         primary: true,
         x,
         y,
@@ -176,7 +176,7 @@ fn a_second_finger_does_not_fire() {
     down(
         &dom,
         Fake {
-            id: 2,
+            id: PointerId::from_raw(2),
             primary: false,
             ..at(50.0, 50.0)
         },
@@ -256,7 +256,7 @@ impl PointerInteraction for Fake {
     }
 }
 impl HasPointerData for Fake {
-    fn pointer_id(&self) -> i32 {
+    fn pointer_id(&self) -> PointerId {
         self.id
     }
     fn width(&self) -> f64 {

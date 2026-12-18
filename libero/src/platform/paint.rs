@@ -12,12 +12,6 @@ pub(crate) fn fits_svg_images() -> bool {
     backend::FITS_SVG_IMAGES
 }
 
-/// Whether an `<img>` that fails to fetch or decode fires `error`. Blitz's
-/// fetch reports only bytes, and an undecodable picture stays silent (todo 884).
-pub(crate) fn fires_image_errors() -> bool {
-    backend::FIRES_IMAGE_ERRORS
-}
-
 /// Whether a raw `<input>`/`<textarea>`/`<select>` follows `color-scheme`.
 /// Blitz's UA sheet paints them white whatever the scheme (todo 955).
 pub(crate) fn colors_form_controls() -> bool {

@@ -14,7 +14,6 @@ use crate::{
     },
     context::IconSlot,
     hooks::{listener, use_range_css, use_shared_cache, use_theme},
-    platform,
     sx::{FORCED_COLORS, StaticSx, Sx, ThemeAwareValue, sx},
     theme::{
         AVATAR_GROUP_INDEX, AVATAR_GROUP_RING, AVATAR_OVERHANG, AVATAR_RADII, AVATAR_RADIUS,
@@ -56,7 +55,6 @@ pub(super) fn avatar_sx() -> Sx {
         )
         // The person glyph, which has no size of its own.
         .selector("& > svg", sx().width("60%").height("60%"))
-        .when(LAYERED, sx().position("relative"))
         // The picture spills past every edge, centred and whole.
         .when(
             OVERHANG,
@@ -122,7 +120,7 @@ pub(super) fn avatar_sx() -> Sx {
     // No fill behind an overhanging picture; with the variant, past its own and the grouped fill.
     Variant::ALL.iter().fold(base, |base, &variant| {
         base.when(
-            format!("{} && {BARE}", variant.state_name()),
+            format!("{} && {OVERHANG}", variant.state_name()),
             sx().background("transparent"),
         )
     })
@@ -234,17 +232,9 @@ pub(super) fn use_avatar_axes<'a>(
     }
 }
 
-/// The picture lies over the fallback, for a renderer that fires no `error`.
-const LAYERED: &str = "layered";
 /// A picture shows with an `overhang`.
 const OVERHANG: &str = "overhang";
-/// An overhanging picture that is surely loaded, so nothing waits under it to need the fill.
-const BARE: &str = "bare";
-
-static AVATAR_IMAGE_SX: StaticSx = StaticSx::new(|| {
-    sx().when(SVG_FIT, svg_fit_sx())
-        .when(LAYERED, sx().position("absolute").inset("0"))
-});
+static AVATAR_IMAGE_SX: StaticSx = StaticSx::new(|| sx().when(SVG_FIT, svg_fit_sx()));
 
 /// The variant chrome's colours plus the radius override, from resolved values
 /// so the group's overflow chip can share it.
@@ -373,9 +363,6 @@ pub fn Avatar(props: AvatarProps) -> Element {
 
     let src = own_src;
     let failed = src.is_some() && errored_src.read().as_deref() == src.as_deref();
-    // Without an `error` event the fallback waits under the picture, and shows
-    // where it fails to load (todo 884).
-    let layered = !platform::fires_image_errors() && src.is_some();
     let overhang = props.overhang.unwrap_or(theme.avatar.overhang);
     let overhangs = overhang > 0 && src.is_some() && !failed;
 
@@ -389,12 +376,7 @@ pub fn Avatar(props: AvatarProps) -> Element {
         false => variables,
     }
     .into();
-    let states: Input<States> = axes
-        .states
-        .with(LAYERED, layered)
-        .with(OVERHANG, overhangs)
-        .with(BARE, overhangs && !layered)
-        .into();
+    let states: Input<States> = axes.states.with(OVERHANG, overhangs).into();
 
     let fallback = match (props.children, props.initials) {
         (Some(children), _) => children,
@@ -405,16 +387,13 @@ pub fn Avatar(props: AvatarProps) -> Element {
         (Some(src), false) => {
             let errored = src.clone();
             let missed = src.clone();
-            let image_states: Input<States> = States::default()
-                .with(SVG_FIT, svg_fit(&src))
-                .with(LAYERED, layered)
-                .into();
+            let image_states: Input<States> = States::default().with(SVG_FIT, svg_fit(&src)).into();
             let image_variables: Input<Variables> =
                 svg_fit_variables(Variables::new(), &src, "cover").into();
             let mut attributes = vec![
                 attr("data-slot", AvatarPart::Image.slot()),
                 attr("src", src),
-                listener("onerror", move |_: Event<ImageData>| {
+                listener("onerror", move |_: Event<LoadData>| {
                     errored_src.set(Some(errored.clone()))
                 }),
             ];
@@ -427,9 +406,6 @@ pub fn Avatar(props: AvatarProps) -> Element {
                 })
             }));
             rsx! {
-                if layered {
-                    {fallback}
-                }
                 Box {
                     component: "img",
                     framework_sx: &AVATAR_IMAGE_SX,

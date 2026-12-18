@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use dioxus::html::point_interaction::PointerInteraction;
+use dioxus::html::{PointerId, point_interaction::PointerInteraction};
 use dioxus::prelude::{Callback, Event, MountedData, MouseData, PointerData};
 
 use super::{ElementApi, PressSubscription};
@@ -48,7 +48,7 @@ pub(crate) fn follow_pointer(event: &Event<PointerData>) {
 
 /// Calls `onrelease` once `pointer_id` lifts or cancels anywhere on the page, so a drag
 /// ends when iOS WebKit sends a touch's release past its capture (3603). WebView only.
-pub(crate) fn on_pointer_release(pointer_id: i32, onrelease: Callback<()>) {
+pub(crate) fn on_pointer_release(pointer_id: PointerId, onrelease: Callback<()>) {
     super::backend::on_pointer_release(pointer_id, onrelease)
 }
 

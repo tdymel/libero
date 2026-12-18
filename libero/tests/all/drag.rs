@@ -17,7 +17,7 @@ use dioxus::html::input_data::{MouseButton, MouseButtonSet};
 use dioxus::html::point_interaction::{
     InteractionElementOffset, InteractionLocation, ModifiersInteraction, PointerInteraction,
 };
-use dioxus::html::{HasPointerData, PointerData};
+use dioxus::html::{HasPointerData, PointerData, PointerId};
 use dioxus::prelude::*;
 use libero::hooks::{Drag, DragOptions, DragStart, use_drag, use_element};
 
@@ -114,8 +114,8 @@ impl PointerInteraction for FakePointer {
     }
 }
 impl HasPointerData for FakePointer {
-    fn pointer_id(&self) -> i32 {
-        1
+    fn pointer_id(&self) -> PointerId {
+        PointerId::from_raw(1)
     }
     fn width(&self) -> f64 {
         1.0

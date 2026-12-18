@@ -3,6 +3,7 @@ use std::ops::ControlFlow;
 use std::rc::Rc;
 use std::time::Duration;
 
+use dioxus::html::PointerId;
 use dioxus::prelude::{
     Code, Event, FocusData, Key, KeyboardData, Modifiers, MountedData, MouseData, NamedKey,
     PointerData, TransitionData,
@@ -1587,9 +1588,9 @@ impl ElementApi for WebElement {
         Ok(())
     }
 
-    fn set_pointer_capture(&self, pointer_id: i32) -> Result<(), PlatformError> {
+    fn set_pointer_capture(&self, pointer_id: PointerId) -> Result<(), PlatformError> {
         self.element
-            .set_pointer_capture(pointer_id)
+            .set_pointer_capture(pointer_id.raw())
             .map_err(|_| PlatformError::NotFound)
     }
 

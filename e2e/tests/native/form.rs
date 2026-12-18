@@ -1,5 +1,5 @@
-//! `Form` natively: Blitz fires no `submit` and has no reset, so the submit button, Enter,
-//! `FormHandle::submit` and `reset` all run libero's own path.
+//! `Form` natively: Blitz sends a button's `submit` and `reset`; Enter, `FormHandle::submit`
+//! and a `<select>`'s values are libero's.
 
 use dioxus::prelude::*;
 use e2e::native::{Key, Page, mount};
@@ -54,8 +54,8 @@ fn app() -> Element {
             select { name: "first", option { "Plain" } option { "Other" } }
             span { id: "plain", "Not a control" }
             button { id: "other", r#type: "button", "Other" }
-            button { id: "cancels", onclick: |event: MouseEvent| event.prevent_default(), "Cancels" }
             button { id: "native-submit", r#type: "submit", "Send" }
+            button { id: "cancels", onclick: |event: MouseEvent| event.prevent_default(), "Cancels" }
         }
         span { id: "submits", "{submits}" }
         span { id: "email-value", "{value.read().email}" }
@@ -116,6 +116,7 @@ fn dated() -> Element {
                 onchange: move |next| due.set(next),
                 validate: not_empty.error("Pick a date."),
             }
+            button { id: "send", r#type: "submit", "Send" }
         }
         span { id: "submits", "{submits}" }
     }
@@ -161,6 +162,43 @@ fn enter_in_a_text_field_submits() {
     assert_eq!(submits(&page), "1");
 }
 
+/// Enter clicks the first submit button, as on the web: one that cancels its click submits nothing.
+#[test]
+fn enter_submits_nothing_when_the_first_submit_button_cancels() {
+    let mut page = mount(|| {
+        let mut submits = use_signal(|| 0u32);
+        rsx! {
+            Form::<()> { onsubmit: move |_| submits += 1,
+                input { id: "field" }
+                button { onclick: |event: MouseEvent| event.prevent_default(), "Cancels" }
+                button { "Send" }
+            }
+            span { id: "submits", "{submits}" }
+        }
+    });
+    page.focus("#field");
+    page.press(Key::Named(NamedKey::Enter));
+    assert_eq!(submits(&page), "0");
+}
+
+#[test]
+fn a_reset_button_in_the_form_resets_it() {
+    let mut page = mount(|| {
+        let value = use_store(Signup::default);
+        rsx! {
+            Form { value,
+                TextField { id: "email", label: "Email", name: Signup::FIELDS.email() }
+                button { id: "resets", r#type: "reset", "Reset" }
+            }
+            span { id: "email-value", "{value.read().email}" }
+        }
+    });
+    type_text(&mut page, "#email", "a@b");
+    assert_eq!(page.text("#email-value"), "a@b");
+    page.click("#resets");
+    assert_eq!(page.text("#email-value"), "");
+}
+
 #[test]
 fn enter_in_a_date_field_submits_the_committed_date() {
     let mut page = mount(dated);
@@ -170,6 +208,36 @@ fn enter_in_a_date_field_submits_the_committed_date() {
     }
     page.press(Key::Named(NamedKey::Enter));
     assert_eq!(submits(&page), "1", "{}", page.tree());
+}
+
+/// A finger's blur, click and submit come in one go: the submit sees what the blur committed.
+#[test]
+fn a_tap_on_submit_sees_the_date_its_blur_committed() {
+    let mut page = mount(dated);
+    page.click(DUE);
+    for character in "March 5, 2026".chars() {
+        page.press(Key::Character(character.to_string()));
+    }
+    let (x, y) = page.touch_down("#send");
+    page.touch_up(x, y);
+    assert_eq!(submits(&page), "1", "{}", page.tree());
+}
+
+/// A submit button outside its form names it by `form`.
+#[test]
+fn an_outside_submit_button_works_by_mouse_and_key() {
+    let mut page = mount(|| {
+        let mut submits = use_signal(|| 0u32);
+        rsx! {
+            Form::<()> { id: "far", onsubmit: move |_| submits += 1, input { id: "field" } }
+            button { id: "outside", r#type: "submit", form: "far", "Send" }
+            span { id: "submits", "{submits}" }
+        }
+    });
+    page.click("#outside");
+    assert_eq!(submits(&page), "1");
+    page.press(Key::Named(NamedKey::Enter));
+    assert_eq!(submits(&page), "2");
 }
 
 #[test]

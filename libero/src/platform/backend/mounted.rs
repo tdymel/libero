@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use dioxus::prelude::*;
+use dioxus::{html::PointerId, prelude::*};
 
 use crate::platform::{Dimensions, ElementApi, PlatformError, Read};
 
@@ -107,7 +107,7 @@ impl ElementApi for MountedElement {
     }
 
     /// No mounted handle exposes pointer capture.
-    fn set_pointer_capture(&self, _pointer_id: i32) -> Result<(), PlatformError> {
+    fn set_pointer_capture(&self, _pointer_id: PointerId) -> Result<(), PlatformError> {
         Err(PlatformError::Unsupported)
     }
 

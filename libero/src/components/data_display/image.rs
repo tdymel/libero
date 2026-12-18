@@ -4,7 +4,7 @@ use crate::{
     components::{
         common::{
             ClassList, HtmlTag, Input, PROBES_AFTER_MOUNT, Part, SVG_FIT, States, Variables,
-            base_props, css_string, focus_ring_sx, input_from_str, media_url, min_hit_area_sx,
+            base_props, focus_ring_sx, input_from_str, media_url, min_hit_area_sx,
             on_failed_after_mount, parts_enum, parts_under_sx, states, svg_fit, svg_fit_sx,
             svg_fit_variables, use_svg_probe, variables, with_own,
         },
@@ -14,10 +14,9 @@ use crate::{
     },
     hooks::{use_localization, use_theme},
     localization::{ImageLabels, fill},
-    platform,
     str_enum::str_enum,
     sx::{StaticSx, Sx, ThemeAwareValue, sx},
-    theme::{CssVar, IMAGE_RADIUS, ImageDefaults, Responsive, SizeCss},
+    theme::{IMAGE_RADIUS, ImageDefaults, Responsive, SizeCss},
     utils::warn,
 };
 
@@ -57,42 +56,9 @@ static IMAGE_BASE_SX: StaticSx = StaticSx::new(|| {
         .when("fit-none", sx().object_fit("none"))
         .when("fit-scale-down", sx().object_fit("scale-down"))
         .when(SVG_FIT, svg_fit_sx())
-        // After `SVG_FIT`: its `!important` background yields to this list.
-        .when(
-            FALLBACK_UNDER,
-            sx().background_image(format!("{} !important", FALLBACK_LAYERS.value()))
-                .background_size(format!("{} !important", FALLBACK_SIZE.value()))
-                .background_position("center !important")
-                .background_repeat("no-repeat !important"),
-        )
 });
 
-/// `fallback_src` painted as the `<img>`'s background, for a renderer that
-/// fires no `error`: it shows where the picture fails to load (todo 935).
-const FALLBACK_UNDER: &str = "fallback-under";
-/// On the zoom button while its overlay is open.
 const ZOOMED: &str = "zoomed";
-const FALLBACK_LAYERS: CssVar = CssVar::new("--lsx-image-fallback-layers");
-const FALLBACK_SIZE: CssVar = CssVar::new("--lsx-image-fallback-size");
-
-/// The background layers: an SVG `src` already drawn as the background
-/// ([`svg_fit`]) stays on top of the fallback.
-fn fallback_under_variables(
-    variables: Variables,
-    src: &str,
-    fallback: &str,
-    fit: ImageFit,
-) -> Variables {
-    let fallback = format!("url({})", css_string(fallback));
-    let layers = match svg_fit(src) {
-        true => format!("url({}), {fallback}", css_string(src)),
-        false => fallback,
-    };
-    variables
-        .with(FALLBACK_LAYERS, layers)
-        .with(FALLBACK_SIZE, background_size(fit).to_string())
-}
-
 /// `fit` as the `background-size` an SVG is drawn in natively. `scale-down` is
 /// `contain` there: a background cannot stop at its natural size.
 fn background_size(fit: ImageFit) -> &'static str {
@@ -279,13 +245,8 @@ pub fn Image(props: ImageProps) -> Element {
     };
 
     let fit = props.fit.copied_or(use_theme().image.fit);
-    let fallback_under = fallback_src.filter(|_| !platform::fires_image_errors());
-    let mut variables =
-        svg_fit_variables(image_variables(&props.radius), &src, background_size(fit));
-    if let Some(fallback) = fallback_under {
-        variables = fallback_under_variables(variables, &src, fallback, fit);
-    }
-    let variables: Input<Variables> = variables.into();
+    let variables: Input<Variables> =
+        svg_fit_variables(image_variables(&props.radius), &src, background_size(fit)).into();
 
     let on_error_src = own_src.clone();
 
@@ -319,7 +280,6 @@ pub fn Image(props: ImageProps) -> Element {
     let img_states: Input<States> = img_states
         .with(fit.state_name(), true)
         .with(SVG_FIT, svg_fit(&src))
-        .with(FALLBACK_UNDER, fallback_under.is_some())
         .into();
     let image = use_box()
         .framework_sx(&IMAGE_BASE_SX)
@@ -332,7 +292,7 @@ pub fn Image(props: ImageProps) -> Element {
     let on_mounted_src = on_error_src.clone();
     let attributes = props.attributes;
     let image = image
-        .event("onerror", move |_: Event<ImageData>| {
+        .event("onerror", move |_: Event<LoadData>| {
             errored_src.set(Some(on_error_src.clone()))
         })
         .event(

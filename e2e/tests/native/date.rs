@@ -73,7 +73,7 @@ fn sheet_shift(page: &Page) -> f64 {
 }
 
 /// Todo 3957: a short swipe down the sheet's strip springs back; a long one slides the
-/// sheet off as Blitz animates it, then the timer closes it (Blitz fires no `transitionend`).
+/// sheet off as Blitz animates it, then the timer closes it.
 #[test]
 fn a_swiped_sheet_slides_off_then_closes() {
     const STRIP: &str = "[data-slot=sheet-handle]";

@@ -28,7 +28,7 @@ debug = false
 [profile.dev.package."*"]
 opt-level = 3
 
-# Todo 3537: blitz-dom beta.4's `assert_layout_parents_consistent` panics on a stale layout child.
+# Todo 3537: blitz-dom's `assert_layout_parents_consistent` panics on a stale layout child (still in beta.8).
 [profile.dev.package.blitz-dom]
 debug-assertions = false
 

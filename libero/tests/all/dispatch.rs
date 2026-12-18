@@ -108,7 +108,7 @@ impl dioxus::html::HtmlEventConverter for TestConverter {
     fn convert_focus_data(&self, _event: &PlatformEventData) -> dioxus::html::FocusData {
         dioxus::html::FocusData::new(FakeFocus)
     }
-    fn convert_image_data(&self, _event: &PlatformEventData) -> dioxus::html::ImageData {
+    fn convert_load_data(&self, _event: &PlatformEventData) -> dioxus::html::LoadData {
         unimplemented!()
     }
     fn convert_keyboard_data(&self, event: &PlatformEventData) -> dioxus::html::KeyboardData {

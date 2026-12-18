@@ -1,7 +1,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use dioxus::core::{Attribute, AttributeValue};
-use dioxus::prelude::*;
+use dioxus::{html::PointerId, prelude::*};
 
 use super::{SubscriptionSlot, use_subscription_slot};
 use crate::platform::{
@@ -466,7 +466,7 @@ impl ElementApi for ElementHandle {
         self.get()?.scroll_into_view(smooth)
     }
 
-    fn set_pointer_capture(&self, pointer_id: i32) -> Result<(), PlatformError> {
+    fn set_pointer_capture(&self, pointer_id: PointerId) -> Result<(), PlatformError> {
         self.get()?.set_pointer_capture(pointer_id)
     }
 

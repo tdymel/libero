@@ -215,7 +215,7 @@ mod tests {
     fn Wrapper(onsubmit: Option<EventHandler<FormEvent>>) -> Element {
         let set: Submit<()> = onsubmit.into();
         assert_eq!(set.is_some(), onsubmit.is_some());
-        assert!(set.run(submit_event(None), ()).is_ok());
+        assert!(set.run(submit_event(), ()).is_ok());
         rsx! { Form::<()> { onsubmit } }
     }
 

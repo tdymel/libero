@@ -5,14 +5,14 @@ use super::backend;
 /// The CSS property whose transition just ended, `None` where unreadable: only a
 /// downcast reaches it ([[codebase/dioxus-event-data]]). Web and WebView answer.
 ///
-/// Blitz sends no `transitionend`, so its exits end on
+/// Blitz's payload names no target, so its exits end on
 /// [`use_presence`](crate::hooks::use_presence)'s timer.
 pub(crate) fn transition_property(event: &Event<TransitionData>) -> Option<String> {
     backend::transition_property(event)
 }
 
-/// Whether the event bubbled up from a descendant, `false` where unreadable: only the
-/// web reads an event's target.
+/// Whether the event bubbled up from a descendant, `false` in a WebView, which reads no
+/// target. Always `true` on Blitz, where a child's fade would end an exit: the timer does.
 pub(crate) fn transition_from_descendant(event: &Event<TransitionData>) -> bool {
     backend::transition_from_descendant(event)
 }

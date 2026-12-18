@@ -1,4 +1,7 @@
-use dioxus::{html::input_data::MouseButton, prelude::*};
+use dioxus::{
+    html::{PointerId, input_data::MouseButton},
+    prelude::*,
+};
 
 use super::use_timeout;
 
@@ -46,7 +49,7 @@ pub struct LongPress {
 
 #[derive(Clone, Copy)]
 struct Press {
-    pointer_id: i32,
+    pointer_id: PointerId,
     x: f64,
     y: f64,
     mouse: bool,
@@ -197,7 +200,7 @@ mod tests {
 
     fn held(mouse: bool) -> Option<Press> {
         Some(Press {
-            pointer_id: 1,
+            pointer_id: PointerId::from_raw(1),
             x: 0.0,
             y: 0.0,
             mouse,

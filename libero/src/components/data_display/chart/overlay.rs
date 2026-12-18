@@ -5,6 +5,7 @@ use std::cell::Cell;
 
 use dioxus::{
     html::{
+        PointerId,
         geometry::{ElementPoint, WheelDelta},
         input_data::MouseButton,
     },
@@ -207,20 +208,20 @@ pub(super) struct ChartOverlayProps {
 enum Gesture {
     /// Not yet far enough to drag: still a tap or a click.
     Press {
-        id: i32,
+        id: PointerId,
         x: f64,
         y: f64,
         touch: bool,
         pan: bool,
     },
     Pan {
-        id: i32,
+        id: PointerId,
         from: f64,
         window: (usize, usize),
     },
     /// `before` is the band to restore when the browser cancels the press.
     Brush {
-        id: i32,
+        id: PointerId,
         anchor: usize,
         before: Option<(usize, usize)>,
     },
@@ -325,7 +326,7 @@ pub(super) fn ChartOverlay(props: ChartOverlayProps) -> Element {
     let layer = use_element();
     let mut gesture = use_signal(|| None::<Gesture>);
     // Touches down on the layer, by id, at their place along the x axis.
-    let mut touches = use_signal(Vec::<(i32, f64)>::new);
+    let mut touches = use_signal(Vec::<(PointerId, f64)>::new);
     // A drag ended in this press: its click is no click.
     let mut dragged = use_signal(|| false);
     // The brush's band by x index, its anchor first.

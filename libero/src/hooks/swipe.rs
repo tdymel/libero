@@ -1,4 +1,4 @@
-use dioxus::prelude::*;
+use dioxus::{html::PointerId, prelude::*};
 
 use crate::{
     hooks::{
@@ -65,7 +65,7 @@ pub struct Swipe {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Track {
-    pointer_id: i32,
+    pointer_id: PointerId,
     start: DragPoint,
     /// The swipe was reported; the rest of the press is ignored.
     done: bool,
@@ -78,7 +78,7 @@ fn track_after_down(
     current: Option<Track>,
     primary: bool,
     mouse: bool,
-    pointer_id: i32,
+    pointer_id: PointerId,
     start: DragPoint,
 ) -> Option<Track> {
     match (primary, mouse) {
@@ -299,7 +299,11 @@ enum PressGate {
 
 /// A running script answers every press, so with no word on `pressed` yet the swipe waits (5331).
 /// No script, as on Blitz or before it is installed: nothing will say, and the swipe goes on.
-fn press_gate(script_runs: bool, pressed: Option<i32>, verdict: Option<(i32, bool)>) -> PressGate {
+fn press_gate(
+    script_runs: bool,
+    pressed: Option<PointerId>,
+    verdict: Option<(PointerId, bool)>,
+) -> PressGate {
     match verdict.filter(|(id, _)| Some(*id) == pressed) {
         Some((_, true)) => PressGate::Refused,
         Some((_, false)) => PressGate::Open,
@@ -311,7 +315,7 @@ fn press_gate(script_runs: bool, pressed: Option<i32>, verdict: Option<(i32, boo
 /// A band touch [`use_edge_swipe`] holds the pan for, where [`holds_edge_pan_by_pointer`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Held {
-    pointer_id: i32,
+    pointer_id: PointerId,
     start: DragPoint,
     holding: Option<bool>,
 }
@@ -385,11 +389,11 @@ pub fn use_edge_swipe(on_swipe: Callback, options: EdgeSwipeOptions) -> Swipe {
     // A swipe that beat the viewport measurement waits for it.
     let mut waiting = use_signal(|| None::<SwipeEvent>);
     // The press a drag handle inside took: it drags, it never opens (4741).
-    let mut claimed = use_signal(|| None::<i32>);
+    let mut claimed = use_signal(|| None::<PointerId>);
     // Whether the press an app's `touch-action: none` box or a scroller with room keeps (4800, 5311),
     // the current press, and whether a script reports: in a WebView its word lands late (5331).
-    let verdict = use_signal(|| None::<(i32, bool)>);
-    let mut pressed = use_signal(|| None::<i32>);
+    let verdict = use_signal(|| None::<(PointerId, bool)>);
+    let mut pressed = use_signal(|| None::<PointerId>);
     let script_runs = use_signal(|| false);
     // By the pointer, or after its cancel by the touch the browser took from it.
     let on_track = use_callback(move |event: SwipeEvent| {
@@ -438,7 +442,7 @@ pub fn use_edge_swipe(on_swipe: Callback, options: EdgeSwipeOptions) -> Swipe {
                     return;
                 }
                 let mut verdict = verdict;
-                verdict.set(Some((pointer_id, refuses)));
+                verdict.set(Some((PointerId::from_raw(pointer_id), refuses)));
                 let parked = *waiting.peek();
                 if let Some(event) = parked {
                     let mut waiting = waiting;
@@ -576,23 +580,65 @@ mod tests {
     #[test]
     fn a_swipe_waits_for_the_running_scripts_word_on_its_press() {
         // The refusal lands after the 48 px (5331): the swipe must not open before it.
-        assert_eq!(press_gate(true, Some(7), None), PressGate::Wait);
-        assert_eq!(press_gate(true, Some(7), Some((6, true))), PressGate::Wait);
-        assert_eq!(press_gate(true, Some(7), Some((6, false))), PressGate::Wait);
         assert_eq!(
-            press_gate(true, Some(7), Some((7, true))),
+            press_gate(true, Some(PointerId::from_raw(7)), None),
+            PressGate::Wait
+        );
+        assert_eq!(
+            press_gate(
+                true,
+                Some(PointerId::from_raw(7)),
+                Some((PointerId::from_raw(6), true))
+            ),
+            PressGate::Wait
+        );
+        assert_eq!(
+            press_gate(
+                true,
+                Some(PointerId::from_raw(7)),
+                Some((PointerId::from_raw(6), false))
+            ),
+            PressGate::Wait
+        );
+        assert_eq!(
+            press_gate(
+                true,
+                Some(PointerId::from_raw(7)),
+                Some((PointerId::from_raw(7), true))
+            ),
             PressGate::Refused
         );
-        assert_eq!(press_gate(true, Some(7), Some((7, false))), PressGate::Open);
+        assert_eq!(
+            press_gate(
+                true,
+                Some(PointerId::from_raw(7)),
+                Some((PointerId::from_raw(7), false))
+            ),
+            PressGate::Open
+        );
     }
 
     #[test]
     fn with_no_script_a_swipe_does_not_wait() {
-        assert_eq!(press_gate(false, Some(7), None), PressGate::Open);
-        assert_eq!(press_gate(false, Some(7), Some((6, true))), PressGate::Open);
+        assert_eq!(
+            press_gate(false, Some(PointerId::from_raw(7)), None),
+            PressGate::Open
+        );
+        assert_eq!(
+            press_gate(
+                false,
+                Some(PointerId::from_raw(7)),
+                Some((PointerId::from_raw(6), true))
+            ),
+            PressGate::Open
+        );
         // Blitz's own hit test says it at the press.
         assert_eq!(
-            press_gate(false, Some(7), Some((7, true))),
+            press_gate(
+                false,
+                Some(PointerId::from_raw(7)),
+                Some((PointerId::from_raw(7), true))
+            ),
             PressGate::Refused
         );
     }
@@ -623,29 +669,44 @@ mod tests {
     #[test]
     fn a_press_starts_over_a_track_that_never_ended() {
         let stale = Some(Track {
-            pointer_id: 3,
+            pointer_id: PointerId::from_raw(3),
             start: at(70.0, 400.0),
             done: true,
         });
         let fresh = Track {
-            pointer_id: 4,
+            pointer_id: PointerId::from_raw(4),
             start: at(60.0, 300.0),
             done: false,
         };
         assert_eq!(
-            track_after_down(stale, true, false, 4, at(60.0, 300.0)),
+            track_after_down(stale, true, false, PointerId::from_raw(4), at(60.0, 300.0)),
             Some(fresh)
         );
         // A second finger drops the press; a mouse leaves it.
         assert_eq!(
-            track_after_down(Some(fresh), false, false, 5, at(0.0, 0.0)),
+            track_after_down(
+                Some(fresh),
+                false,
+                false,
+                PointerId::from_raw(5),
+                at(0.0, 0.0)
+            ),
             None
         );
         assert_eq!(
-            track_after_down(Some(fresh), true, true, 1, at(0.0, 0.0)),
+            track_after_down(
+                Some(fresh),
+                true,
+                true,
+                PointerId::from_raw(1),
+                at(0.0, 0.0)
+            ),
             Some(fresh)
         );
-        assert_eq!(track_after_down(None, true, true, 1, at(0.0, 0.0)), None);
+        assert_eq!(
+            track_after_down(None, true, true, PointerId::from_raw(1), at(0.0, 0.0)),
+            None
+        );
     }
 
     #[test]

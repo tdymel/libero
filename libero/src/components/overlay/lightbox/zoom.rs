@@ -1,6 +1,6 @@
 //! The zoom, pan, pinch and swipe maths, and the state they share.
 
-use dioxus::prelude::*;
+use dioxus::{html::PointerId, prelude::*};
 
 use crate::{
     components::accessibility::Announcer,
@@ -374,7 +374,7 @@ pub(super) struct Zooming {
     /// the end of a pan, not a click.
     pub(super) dragged: Signal<bool>,
     /// The touches down on the picture, for a pinch: the drag follows one.
-    pub(super) touches: Signal<Vec<(i32, DragPoint)>>,
+    pub(super) touches: Signal<Vec<(PointerId, DragPoint)>>,
     pub(super) clicks: Signal<Clicks>,
     pub(super) max_zoom: f64,
     pub(super) announcer: Announcer,
@@ -494,7 +494,7 @@ impl Zooming {
     }
 
     /// A touch lifted or was cancelled: a pinch left with one finger settles.
-    pub(super) fn lift(self, pointer_id: i32) {
+    pub(super) fn lift(self, pointer_id: PointerId) {
         let (mut touches, mut gesture) = (self.touches, self.gesture);
         if !touches.peek().iter().any(|(id, _)| *id == pointer_id) {
             return;

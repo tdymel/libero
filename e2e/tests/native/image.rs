@@ -1,5 +1,5 @@
-//! Todo 935: Blitz fires no `error` on an `<img>` that fails to fetch or
-//! decode, so `Image` paints its `fallback_src` under the picture.
+//! Todo 935: an `<img>` that fails to fetch or decode fires `error`, and `Image`
+//! swaps in its `fallback_src`.
 
 use std::time::Duration;
 

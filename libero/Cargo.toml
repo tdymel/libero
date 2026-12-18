@@ -82,14 +82,14 @@ dioxus-native-dom = { version = "=0.8.0-alpha.4", optional = true }
 # `NodeHandle` hands back a `BaseDocument`, which `dioxus-native-dom` does not
 # re-export. Same crates.io version as dioxus-native's, so cargo keeps one copy.
 # `svg` (on in dioxus-native's too): `natural_size` reads an SVG picture's size.
-blitz-dom = { version = "0.3.0-beta.7", optional = true, default-features = false, features = ["svg"] }
-blitz-traits = { version = "0.3.0-beta.7", optional = true }
+blitz-dom = { version = "0.3.0-beta.8", optional = true, default-features = false, features = ["svg"] }
+blitz-traits = { version = "0.3.0-beta.8", optional = true }
 # Only to name `ShellProvider::set_cursor`'s argument; blitz-traits' own copy.
 cursor-icon = { version = "1.2", optional = true }
 # Stylo's computed values, for `ElementApi::computed_px`. The version blitz-dom uses.
-style = { package = "stylo", version = "0.25", optional = true }
+style = { package = "stylo", version = "0.26", optional = true }
 # `platform::media_query` natively: stylo's media query parser takes these. stylo's copies.
-style_traits = { package = "stylo_traits", version = "0.25", optional = true }
+style_traits = { package = "stylo_traits", version = "0.26", optional = true }
 cssparser = { version = "0.38", optional = true }
 url = { version = "2", optional = true }
 # Our own clipboard handle rather than the shell's: `blitz-shell` builds an
